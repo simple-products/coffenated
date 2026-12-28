@@ -222,13 +222,18 @@ export function renderProjects(panel, data, { onChanged } = { onChanged: () => u
       ['Project', 'State', 'Waiting for you', 'Approved', 'Running', 'Done (7 days)', 'Failed (7 days)', 'Branches', 'Last activity'],
       data.projects.map((p) => [`${p.name} (${p.id})`, p.enabled ? 'Enabled' : 'Disabled', p.cards.open, p.cards.approved, p.cards.running,
         p.cards.done7d, p.cards.failed7d, `${p.branchPrefix}* from ${p.defaultBranch}`, p.lastActivityAt ? fmtAgo(p.lastActivityAt, now) : '—']))));
-  panel.replaceChildren(
+  // A fresh install: only the placeholder project, with no repository. The add form comes first, and the usage and
+  // conventions of a project that cannot run are left out.
+  const fresh = !data.projects.some((p) => p.repoUrl) && onboarding.length === 0;
+  const add = data.onboardingAvailable === false ? null : addForm(onChanged);
+  panel.replaceChildren(...[
     el('div', { class: 'prod__bar' }, el('div', {}, el('h2', { class: 'section-title' }, 'Projects'),
       el('p', { class: 'card__subtitle' }, 'Every card, review and run belongs to one project. Add a repository to onboard it.'))),
-    usageCard(data.usage, onChanged),
-    conventionsCard(data.conventions, now, onChanged),
-    data.onboardingAvailable === false ? null : addForm(onChanged),
+    fresh ? add : null,
+    fresh ? null : usageCard(data.usage, onChanged),
+    fresh ? null : conventionsCard(data.conventions, now, onChanged),
+    fresh ? null : add,
     ...onboarding.filter((p) => p.status !== 'rejected').map((p) => onboardingCard(p, now, onChanged)),
     registry,
-  );
+  ].filter(Boolean));
 }

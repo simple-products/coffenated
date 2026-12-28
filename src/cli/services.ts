@@ -6,6 +6,7 @@ import type { DashboardServerDeps } from '../dashboard/server.js';
 import { telegramConfigured, type Bootstrapped } from '../bootstrap.js';
 import type { ReviewOutcome } from '../reporter/run.js';
 import { reviewDue, startScheduler, storedPause, type RunNowResult, type Scheduler, type SchedulerOptions } from '../scheduler.js';
+import { projectHasRepository } from '../projects/repository.js';
 import { createCapacity, createCapacityReads, type CapacitySnapshot } from '../projects/capacity.js';
 import { LEARN_MIN, proposeConventions } from '../feedback/learn.js';
 import { createCoordinator, type Coordinator } from '../nodes/coordinator.js';
@@ -186,9 +187,10 @@ interface Started {
 }
 
 /** projects.enabled (`hub project enable|disable`); a project with no row is on. */
-function projectEnabled(db: Bootstrapped['db'], id: string): boolean {
-  const r = db.prepare('SELECT enabled FROM projects WHERE id = ?').get(id) as { enabled: number } | undefined;
-  return r === undefined || Number(r.enabled) === 1;
+/** Switched on, and with a repository to work on (a fresh install's placeholder project has none). */
+function projectEnabled(boot: Bootstrapped, id: string): boolean {
+  const r = boot.db.prepare('SELECT enabled FROM projects WHERE id = ?').get(id) as { enabled: number } | undefined;
+  return (r === undefined || Number(r.enabled) === 1) && projectHasRepository(boot.db, id, boot.config);
 }
 
 /** The configured project plus every active onboarded project that loads; a project that does not load is logged. */
@@ -235,7 +237,7 @@ export function startHubServices(
       ...(o.retryMs !== undefined ? { retryMs: o.retryMs } : {}), ...(o.runCard ? { runCard: o.runCard } : {}),
     });
     const settings = readSettings(boot.db, rt.id);
-    capacity.register({ id: rt.id, weight: weightOf(settings), dailyTokenCap: settings.dailyTokenCap, off: !projectEnabled(boot.db, rt.id) }, queue.kick);
+    capacity.register({ id: rt.id, weight: weightOf(settings), dailyTokenCap: settings.dailyTokenCap, off: !projectEnabled(rt.boot, rt.id) }, queue.kick);
     const scheduler = startScheduler(deps, {
       redactor: boot.redactor, log: plog, cadence: rt.cadence,
       reviewTurn: (by) => capacity.tryReview(rt.id, dueNow, by === 'owner'),
@@ -312,7 +314,7 @@ export function startHubServices(
   const refreshShares = (): void => {
     for (const p of started) {
       const st = readSettings(boot.db, p.rt.id);
-      capacity.update({ id: p.rt.id, weight: weightOf(st), dailyTokenCap: st.dailyTokenCap, off: !projectEnabled(boot.db, p.rt.id) });
+      capacity.update({ id: p.rt.id, weight: weightOf(st), dailyTokenCap: st.dailyTokenCap, off: !projectEnabled(p.rt.boot, p.rt.id) });
     }
   };
 

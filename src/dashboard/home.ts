@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { HEARTBEAT_KEY, STALE_MS } from '../serveLink.js';
+import type { HubConfig } from '../types.js';
+import { projectHasRepository } from '../projects/repository.js';
 import { usageReport, type ProjectUsage, type UsageReport } from '../projects/usage.js';
 
 /** One project on the all-projects home: its usage and queue, plus what needs the owner. */
@@ -14,6 +16,8 @@ export interface HomeProject extends ProjectUsage {
   lastReviewAt: string | null;
   /** Cards finished done in the last 24 h. */
   done24h: number;
+  /** It has a repository to work on; a fresh install's placeholder project does not (see projectHasRepository). */
+  hasRepository: boolean;
 }
 
 export interface HomeReport extends Omit<UsageReport, 'projects'> {
@@ -39,7 +43,12 @@ export interface HubStatus {
   busyProjects: number;
   /** The usage pause (ISO) while the hub waits for the subscription window, or null. */
   pausedUntil: string | null;
+  /** Not macOS and the config still asks for the macOS checks sandbox: worker cards fail until it is set to none. */
+  sandboxNeeded: boolean;
 }
+
+/** Switched on and with a repository: the projects that get reviews and worker slots. */
+export const isActive = (p: Pick<HomeProject, 'enabled' | 'hasRepository'>): boolean => p.enabled && p.hasRepository;
 
 /** A node that has not called in for this long is counted offline. */
 export const NODE_ONLINE_MS = 2 * 60_000;
@@ -52,7 +61,10 @@ function perProject(db: DatabaseSync, sql: string, ...args: string[]): Map<strin
 }
 
 /** GET /api/home: every project at a glance, ordered: needs the owner first, then by priority. */
-export function buildHome(db: DatabaseSync, now: Date, opts: { workerSlots?: number } = {}): HomeReport {
+export function buildHome(
+  db: DatabaseSync, now: Date,
+  opts: { workerSlots?: number; config?: Pick<HubConfig, 'projectId' | 'observedRemote' | 'observedRepoPath' | 'sandbox'>; platform?: NodeJS.Platform } = {},
+): HomeReport {
   const usage = usageReport(db, now);
   const since = new Date(now.getTime() - DAY_MS).toISOString();
   const failed = perProject(db, "SELECT project_id AS p, COUNT(*) AS n FROM approvals WHERE status = 'failed' AND finished_at >= ? GROUP BY project_id", since);
@@ -67,18 +79,22 @@ export function buildHome(db: DatabaseSync, now: Date, opts: { workerSlots?: num
     proposals: proposals.get(p.id)?.n ?? 0,
     waitingSince: waiting.get(p.id)?.at ?? null,
     lastReviewAt: reviews.get(p.id)?.at ?? null,
+    hasRepository: projectHasRepository(db, p.id, opts.config),
   }));
   const needs = (p: HomeProject): number => p.waitingForOwner + p.failed24h + p.proposals;
-  projects.sort((a, b) => Number(b.enabled) - Number(a.enabled) || Number(needs(b) > 0) - Number(needs(a) > 0) || b.weight - a.weight || a.id.localeCompare(b.id));
-  const sum = (f: (p: HomeProject) => number): number => projects.filter((p) => p.enabled).reduce((a, p) => a + f(p), 0);
+  projects.sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || Number(needs(b) > 0) - Number(needs(a) > 0) || b.weight - a.weight || a.id.localeCompare(b.id));
+  const sum = (f: (p: HomeProject) => number): number => projects.filter(isActive).reduce((a, p) => a + f(p), 0);
   return {
     generatedAt: usage.generatedAt, plan: usage.plan, pressure: usage.pressure, projects,
     attention: { waiting: sum((p) => p.waitingForOwner), failed: sum((p) => p.failed24h), proposals: sum((p) => p.proposals) },
-    hub: hubStatus(db, now, opts.workerSlots ?? 1, projects),
+    hub: {
+      ...hubStatus(db, now, opts.workerSlots ?? 1, projects),
+      sandboxNeeded: (opts.platform ?? process.platform) !== 'darwin' && opts.config !== undefined && opts.config.sandbox !== 'none',
+    },
   };
 }
 
-function hubStatus(db: DatabaseSync, now: Date, workerSlots: number, projects: HomeProject[]): HubStatus {
+function hubStatus(db: DatabaseSync, now: Date, workerSlots: number, projects: HomeProject[]): Omit<HubStatus, 'sandboxNeeded'> {
   const state = (key: string): string | null =>
     (db.prepare('SELECT value FROM hub_state WHERE key = ?').get(key) as { value: string } | undefined)?.value ?? null;
   const beat = Date.parse(state(HEARTBEAT_KEY) ?? '');
@@ -88,7 +104,7 @@ function hubStatus(db: DatabaseSync, now: Date, workerSlots: number, projects: H
   const nodeSlots = nodes.reduce((a, n) => {
     try { return a + Math.max(0, Number((JSON.parse(n.c) as { slots?: unknown }).slots) || 0); } catch { return a; }
   }, 0);
-  const active = projects.filter((p) => p.enabled);
+  const active = projects.filter(isActive);
   return {
     scheduler: Number.isFinite(beat) && now.getTime() - beat < STALE_MS,
     workerSlots, nodesOnline: nodes.length, nodeSlots,

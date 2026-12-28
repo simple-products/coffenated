@@ -92,6 +92,29 @@ function hubCard(hub, active, open) {
       : null);
 }
 
+/** Off macOS, until the config says "sandbox": "none", every worker card fails at its checks. */
+function sandboxNotice(hub) {
+  if (!hub?.sandboxNeeded) return null;
+  return el('p', { class: 'notice', role: 'status' }, 'Before work can run on this PC: set ', el('code', {}, '"sandbox": "none"'),
+    ' in ', el('code', {}, 'config/hub.config.json'), ' and restart ', el('code', {}, 'hub serve'),
+    '. The macOS sandbox does not exist here, so tests and commands the agents run will run as you, without one. Only add repositories you trust.');
+}
+
+/** A fresh install: no project with a repository yet. Say what the hub is for and how to start. */
+function welcomeCard(hub) {
+  const step = (title, text) => el('li', {}, el('strong', {}, title), ' ', text);
+  return el('section', { class: 'card home__welcome', 'aria-labelledby': 'home-welcome' },
+    el('h2', { class: 'card__title', id: 'home-welcome' }, 'Welcome to Development Hub'),
+    el('p', {}, 'Agents review your repositories and do the tasks you approve, each on its own branch. Nothing reaches your main branch unless you merge it.'),
+    sandboxNotice(hub),
+    el('ol', { class: 'home__steps' },
+      step('Add a project.', 'Paste a git URL you can push to. The hub studies the repository and proposes its modules, checks and conventions; approve them.'),
+      step('Add a task.', 'Open the project, go to Work, and describe what should be done.'),
+      step('See the result.', 'The card shows what you need to do next. When it is done, open See the result for the summary, the diff and the full log.')),
+    el('div', { class: 'home__actions' },
+      el('button', { type: 'button', class: 'btn btn--primary', on: { click: () => { location.hash = '#projects'; } } }, 'Add a project')));
+}
+
 function message(m) {
   return m ? el('p', { class: m.ok ? 'work__ok' : 'notice', role: 'status' }, m.text) : null;
 }
@@ -183,17 +206,20 @@ export function renderHome(panel, data, opts) {
     panel.replaceChildren(el('section', { class: 'card' }, emptyState('The all-projects view is not available from this dashboard.')));
     return;
   }
-  const active = data.home.projects.filter((p) => p.enabled);
-  const paused = data.home.projects.filter((p) => !p.enabled);
+  // Active: switched on and with a repository. A fresh install's placeholder project has none and is not listed.
+  const active = data.home.projects.filter((p) => p.enabled && p.hasRepository !== false);
+  const paused = data.home.projects.filter((p) => !p.enabled && p.hasRepository !== false);
   const plan = data.home.plan.length
     ? `Subscription ${data.home.plan.map((w) => `${w.window.replace('_', ' ')} ${pct(w.utilization)}`).join(' · ')}${data.home.pressure ? ' · under pressure: only P0 and P1 start new work' : ''}`
     : '';
   panel.replaceChildren(...[
     el('section', { class: 'home__top' }, attentionLine(data.home.attention), plan ? el('p', { class: 'muted home__plan' }, plan) : null),
-    hubCard(data.home.hub, active, opts.open),
-    active.length
-      ? el('div', { class: 'home__grid' }, ...active.map((p) => projectCard(p, now, opts.open)))
-      : el('section', { class: 'card' }, emptyState('No active projects. Add one on the Projects tab.')),
+    ...(active.length || paused.length
+      ? [sandboxNotice(data.home.hub), hubCard(data.home.hub, active, opts.open),
+        active.length
+          ? el('div', { class: 'home__grid' }, ...active.map((p) => projectCard(p, now, opts.open)))
+          : el('section', { class: 'card' }, emptyState('No active projects. Add one on the Projects tab.'))]
+      : [welcomeCard(data.home.hub)]),
     paused.length ? el('p', { class: 'muted home__paused' }, `Not running: ${paused.map((p) => p.id).join(', ')}`) : null,
     el('div', { class: 'home__grid home__grid--settings' }, pushCard(data.push), devicesCard(data.devices, now)),
   ].filter(Boolean));

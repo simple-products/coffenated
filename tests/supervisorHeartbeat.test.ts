@@ -24,7 +24,7 @@ describe('dashboard heartbeat line', () => {
   });
   it('tells the owner how to install a supervisor that never ran or stopped', () => {
     expect(heartbeatText({ checkedAt: null, heartbeat: 'never' }, NOW))
-      .toBe('Supervisor has not run yet. Install it with: hub setup supervisor');
+      .toBe('Supervisor not installed (optional; it watches the hub and restarts it). Install it with: hub setup supervisor');
     expect(heartbeatText({ checkedAt: ago(2 * 3_600_000), heartbeat: 'stale' }, NOW))
       .toBe('Supervisor not running: last check 2 h ago. Reinstall it with: hub setup supervisor');
   });

@@ -4,9 +4,7 @@
   "release": {
     "minDaysBetween": 7
   },
-  "contextFiles": [
-    "CLAUDE.md"
-  ],
+  "contextFiles": [],
   "dashboard": {
     "host": "127.0.0.1",
     "port": 4400

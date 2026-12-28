@@ -23,7 +23,7 @@ function setup() {
   const root = mkdtempSync(path.join(tmpdir(), 'svc-'));
   mkdirSync(path.join(root, 'repo'));
   const configPath = path.join(root, 'hub.config.json');
-  writeFileSync(configPath, JSON.stringify({ observedRepoPath: 'repo', dataDir: 'data', secretEnvFiles: [] }));
+  writeFileSync(configPath, JSON.stringify({ observedRepoPath: 'repo', observedRemote: 'https://example.com/app.git', dataDir: 'data', secretEnvFiles: [] }));
   const boot = bootstrap(configPath, { env: {} });
   const runId = boot.store.createRun('full', 't');
   boot.review.upsertFinding({ runId, moduleId: 'billing', severity: 'high', title: 't', detail: 'd', agent: 'security', fingerprint: 'q' });
