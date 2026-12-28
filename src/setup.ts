@@ -1,4 +1,4 @@
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { adoptLegacyProject, scopeProjectState } from './projects/state.js';
 import path from 'node:path';
 import { HUB_DIR, HUB_HOME, telegramConfigured } from './bootstrap.js';
@@ -10,7 +10,7 @@ import { createRedactor } from './redact.js';
 import { ensureObservedClone, syncObserved } from './reporter/observed.js';
 import { createTraceStore, openDatabase } from './store/traceStore.js';
 import {
-  currentWindowsUser, launcherCmd, restartCommands, taskXml, WIN_DASHBOARD_TASK, WIN_SERVE_TASK, WIN_SUPERVISOR_TASK, writeTaskFiles,
+  currentWindowsUser, launcherCmd, launcherKillCommand, LEGACY_WIN_TASKS, restartCommands, taskXml, WIN_DASHBOARD_TASK, WIN_SERVE_TASK, WIN_SUPERVISOR_TASK, writeTaskFiles,
 } from './winTasks.js';
 
 export interface Prereq {
@@ -19,12 +19,18 @@ export interface Prereq {
   detail: string;
 }
 
-export const LAUNCH_LABEL = 'com.development-hub';
+export const LAUNCH_LABEL = 'com.coffenated';
 /** The dashboard runs as its own agent, so restarting it never stops a worker (see serveLink.ts). */
-export const DASHBOARD_LABEL = 'com.development-hub.dashboard';
+export const DASHBOARD_LABEL = 'com.coffenated.dashboard';
 /** The supervisor: a one-shot `hub supervise --once` every SUPERVISOR_INTERVAL_S (docs/plans/product-hub/supervisor-plan.md). */
-export const SUPERVISOR_LABEL = 'com.development-hub.supervisor';
+export const SUPERVISOR_LABEL = 'com.coffenated.supervisor';
 export const SUPERVISOR_INTERVAL_S = 300;
+/** LaunchAgent labels from before the rename to Coffenated; setup boots each out and removes its plist. */
+export const LEGACY_LABELS: Readonly<Record<string, string>> = Object.freeze({
+  [LAUNCH_LABEL]: 'com.development-hub',
+  [DASHBOARD_LABEL]: 'com.development-hub.dashboard',
+  [SUPERVISOR_LABEL]: 'com.development-hub.supervisor',
+});
 const MIN_NODE_MAJOR = 26;
 const PROBE_TIMEOUT_MS = 30_000;
 const WAKE_COMMAND = 'sudo pmset repeat wakeorpoweron MTWRFSU 01:55:00';
@@ -131,10 +137,21 @@ function resolveRemote(configured: string | null): string {
 
 const claudeDir = (opts: SetupOpts): string | undefined => opts.claudeConfigDir ?? process.env['CLAUDE_CONFIG_DIR'];
 
+/** The same agent under its name from before the rename: booted out and its plist removed, if it is still there. */
+async function removeLegacyAgent(label: string, io: CliIo, opts: Pick<SetupOpts, 'home' | 'uid' | 'exec'>): Promise<void> {
+  const legacy = LEGACY_LABELS[label];
+  const plist = legacy && path.join(opts.home, 'Library', 'LaunchAgents', `${legacy}.plist`);
+  if (!legacy || !plist || !existsSync(plist)) return;
+  await opts.exec('launchctl', ['bootout', `gui/${opts.uid}/${legacy}`], { cwd: HUB_DIR, timeoutMs: PROBE_TIMEOUT_MS, env: commandEnv('launchctl') });
+  rmSync(plist, { force: true });
+  io.out(`Old LaunchAgent removed: ${legacy}`);
+}
+
 /** Write and (re)load one LaunchAgent; the old one is booted out first. */
 async function loadAgent(
   label: string, args: string[], logName: string, logDir: string, io: CliIo, opts: SetupOpts, startInterval?: number,
 ): Promise<number> {
+  await removeLegacyAgent(label, io, opts);
   const plist = path.join(opts.home, 'Library', 'LaunchAgents', `${label}.plist`);
   writeFileSync(plist, launchAgentPlist({
     label, nodePath: opts.nodePath ?? process.execPath, hubDir: HUB_DIR, logDir,
@@ -185,11 +202,12 @@ async function loadWindowsTask(
   });
   const files = writeTaskFiles(path.join(dataDir, 'launch'), task, launcher, (launcherPath) => taskXml({
     user: opts.windowsUser ?? currentWindowsUser(), launcher: launcherPath, hubDir: HUB_DIR,
-    description: `development-hub: hub ${args[0] ?? ''} (installed by hub setup)`,
+    description: `coffenated: hub ${args[0] ?? ''} (installed by hub setup)`,
     ...(intervalSeconds === undefined ? {} : { intervalSeconds }),
   }));
   const run = (cmd: string, a: string[]): Promise<ExecResult> =>
     opts.exec(cmd, a, { cwd: HUB_DIR, timeoutMs: PROBE_TIMEOUT_MS, env: commandEnv(cmd) });
+  await removeLegacyTask(task, io, run);
   await run('schtasks', ['/End', '/TN', task]);
   for (const c of restartCommands(task).slice(0, 1)) await run(c.cmd, c.args);
   const created = await run('schtasks', ['/Create', '/XML', files.xmlPath, '/TN', task, '/F']);
@@ -204,6 +222,20 @@ async function loadWindowsTask(
   }
   io.out(`Scheduled task installed and started: ${task} (launcher ${files.launcherPath}, log ${path.join(logDir, logName)})`);
   return 0;
+}
+
+/**
+ * The same task under its name from before the rename, if it is still registered: ended, its launcher loop and hub
+ * process tree killed (ending a task leaves them running), and deleted.
+ */
+async function removeLegacyTask(task: string, io: CliIo, run: (cmd: string, a: string[]) => Promise<ExecResult>): Promise<void> {
+  const legacy = LEGACY_WIN_TASKS[task];
+  if (!legacy || (await run('schtasks', ['/Query', '/TN', legacy])).code !== 0) return;
+  await run('schtasks', ['/End', '/TN', legacy]);
+  const kill = launcherKillCommand(task);
+  await run(kill.cmd, kill.args);
+  await run('schtasks', ['/Delete', '/TN', legacy, '/F']);
+  io.out(`Old scheduled task removed: ${legacy}`);
 }
 
 /** Windows: two keep-alive tasks, `hub serve --no-dashboard` and `hub dashboard`, started at logon. */
@@ -225,6 +257,7 @@ export async function runSetupSupervisor(
   if (platformOf(opts) === 'win32') return setupWindowsSupervisor(configPath, uninstall, io, opts);
   const plist = path.join(opts.home, 'Library', 'LaunchAgents', `${SUPERVISOR_LABEL}.plist`);
   if (uninstall) {
+    await removeLegacyAgent(SUPERVISOR_LABEL, io, opts);
     await opts.exec('launchctl', ['bootout', `gui/${opts.uid}/${SUPERVISOR_LABEL}`], { cwd: HUB_DIR, timeoutMs: PROBE_TIMEOUT_MS, env: commandEnv('launchctl') });
     rmSync(plist, { force: true });
     io.out(`LaunchAgent removed: ${plist}`);
@@ -251,6 +284,7 @@ async function setupWindowsSupervisor(
   configPath: string, uninstall: boolean, io: CliIo, opts: Omit<SetupOpts, 'launchd' | 'telegramOn'>,
 ): Promise<number> {
   if (uninstall) {
+    await removeLegacyTask(WIN_SUPERVISOR_TASK, io, (cmd, a) => opts.exec(cmd, a, { cwd: HUB_DIR, timeoutMs: PROBE_TIMEOUT_MS, env: commandEnv(cmd) }));
     const r = await opts.exec('schtasks', ['/Delete', '/TN', WIN_SUPERVISOR_TASK, '/F'], { cwd: HUB_DIR, timeoutMs: PROBE_TIMEOUT_MS, env: commandEnv('schtasks') });
     io.out(r.code === 0 ? `Scheduled task removed: ${WIN_SUPERVISOR_TASK}` : `No scheduled task ${WIN_SUPERVISOR_TASK} to remove`);
     return 0;

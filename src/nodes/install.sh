@@ -1,5 +1,5 @@
 #!/bin/sh
-# development-hub worker node installer, served by the coordinator.
+# Coffenated worker node installer, served by the coordinator.
 # Usage: curl -fsSL <coordinator>/node/v1/install.sh | sh [-s -- --slots N | --uninstall]
 set -eu
 
@@ -17,14 +17,14 @@ while [ $# -gt 0 ]; do
 done
 case "$SLOTS" in ''|*[!0-9]*) printf -- '--slots must be a number\n' >&2; exit 2 ;; esac
 
-HOME_DIR="${HUB_NODE_HOME:-$HOME/.development-hub-node}"
-CONF_DIR="$HOME/.config/development-hub"
+HOME_DIR="${HUB_NODE_HOME:-$HOME/.coffenated-node}"
+CONF_DIR="$HOME/.config/coffenated"
 ENV_FILE="$CONF_DIR/node.env"
 OS=$(uname -s)
 ARCH=$(uname -m)
-LABEL=com.development-hub.node
+LABEL=com.coffenated.node
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
-UNIT_NAME=development-hub-node.service
+UNIT_NAME=coffenated-node.service
 UNIT="$HOME/.config/systemd/user/$UNIT_NAME"
 
 say() { printf '%s\n' "$*"; }
@@ -43,12 +43,34 @@ stop_service() {
   fi
 }
 
+# Before the rename to Coffenated the node used development-hub names: keep its folder and token under the new
+# names, and remove the old service so only one node runs.
+OLD_HOME="$HOME/.development-hub-node"
+OLD_CONF="$HOME/.config/development-hub"
+OLD_LABEL=com.development-hub.node
+OLD_UNIT=development-hub-node.service
+if [ "$OS" = Darwin ] && [ -f "$HOME/Library/LaunchAgents/$OLD_LABEL.plist" ]; then
+  launchctl bootout "gui/$(id -u)/$OLD_LABEL" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/$OLD_LABEL.plist"
+  say "Removed the old service $OLD_LABEL"
+elif [ -f "$HOME/.config/systemd/user/$OLD_UNIT" ]; then
+  systemctl --user disable --now "$OLD_UNIT" 2>/dev/null || true
+  rm -f "$HOME/.config/systemd/user/$OLD_UNIT"
+  systemctl --user daemon-reload 2>/dev/null || true
+  say "Removed the old service $OLD_UNIT"
+fi
+if [ -d "$OLD_HOME" ] && [ ! -e "$HOME_DIR" ]; then mv "$OLD_HOME" "$HOME_DIR" && say "Moved $OLD_HOME to $HOME_DIR"; fi
+if [ -f "$OLD_CONF/node.env" ] && [ ! -f "$ENV_FILE" ]; then
+  mkdir -p "$CONF_DIR" && mv "$OLD_CONF/node.env" "$ENV_FILE" && chmod 600 "$ENV_FILE"
+fi
+rmdir "$OLD_CONF" 2>/dev/null || true
+
 if [ "$UNINSTALL" = 1 ]; then
   stop_service
   rm -f "$PLIST" "$UNIT" "$ENV_FILE"
   command -v systemctl >/dev/null 2>&1 && systemctl --user daemon-reload 2>/dev/null || true
   rm -rf "$HOME_DIR"
-  say "Removed the development-hub node (service, token file and $HOME_DIR)."
+  say "Removed the Coffenated node (service, token file and $HOME_DIR)."
   exit 0
 fi
 
@@ -143,7 +165,7 @@ SANDBOX=none
 RUN="$HOME_DIR/bin/run.sh"
 cat > "$RUN" <<EOF
 #!/bin/sh
-# Starts the development-hub worker node. Written by the installer: run the installer again to change it.
+# Starts the Coffenated worker node. Written by the installer: run the installer again to change it.
 set -eu
 export PATH="$(dirname "$NODE"):$(dirname "$CLAUDE"):$(dirname "$GIT"):$PATH:/usr/bin:/bin:/usr/sbin:/sbin"
 set -a
@@ -156,7 +178,7 @@ chmod 755 "$RUN"
 # 6. The service: starts at login, restarts on exit (crash or self-update).
 stop_service
 if [ "$OS" = Darwin ]; then
-  LOG="$HOME/Library/Logs/development-hub-node.log"
+  LOG="$HOME/Library/Logs/coffenated-node.log"
   mkdir -p "$HOME/Library/LaunchAgents" "$HOME/Library/Logs"
   cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -182,7 +204,7 @@ elif command -v systemctl >/dev/null 2>&1 && systemctl --user show-environment >
   mkdir -p "$(dirname "$UNIT")"
   cat > "$UNIT" <<EOF
 [Unit]
-Description=development-hub worker node
+Description=Coffenated worker node
 After=network-online.target
 
 [Service]

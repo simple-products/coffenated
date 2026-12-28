@@ -1,4 +1,4 @@
-# Development Hub
+# Coffenated
 
 A self-hosted hub that runs headless [Claude Code](https://claude.com/claude-code) agents on your repositories. It
 reviews your projects on a schedule, turns findings and your own tasks into cards, has worker agents do the approved
@@ -40,7 +40,7 @@ You need Node 26 or newer, `git`, and Claude Code installed and signed in (`clau
 `ANTHROPIC_API_KEY`.
 
 ```bash
-git clone https://github.com/simple-products/development-hub && cd development-hub
+git clone https://github.com/simple-products/coffenated && cd coffenated
 npm install
 npm run hub -- smoke          # one tiny agent call: checks Claude Code works from the hub
 npm run hub -- serve          # dashboard + scheduler + worker queue, on http://127.0.0.1:4400
@@ -118,14 +118,14 @@ npm run hub -- setup            # add --no-launchd to skip the LaunchAgent
 
 1. Checks prerequisites: Node 26 or newer, `git`, the configured Claude binary, and warns if Docker is missing.
 2. Takes the run lock and creates the observed clone at `<hub home>/data/observed` (see below), then runs `npm ci` inside it. The remote is `observedRemote` from the config, or else the hub repo's `origin`.
-3. Unless `--no-launchd`, writes two LaunchAgents, both with `RunAtLoad` and `KeepAlive`, the `PATH` from the moment you ran setup, and `--config` set to the absolute path of the config you gave setup: `~/Library/LaunchAgents/com.development-hub.plist` runs `hub serve --no-dashboard` (scheduler, worker, Telegram; logs in `<hub home>/data/logs/serve.log`), and `com.development-hub.dashboard.plist` runs `hub dashboard` (logs in `<hub home>/data/logs/dashboard.log`). Both also get `CLAUDE_CONFIG_DIR` from the shell that ran setup, when it is set: Claude Code keeps its login there, and without it the worker's agent looks in `~/.claude` and fails to authenticate. Restart only the dashboard with `launchctl kickstart -k gui/$(id -u)/com.development-hub.dashboard`; that never stops a worker. `launchctl bootstrap` is retried up to 3 times, 1 second apart, because it can fail while the previous agent is still being unloaded.
+3. Unless `--no-launchd`, writes two LaunchAgents, both with `RunAtLoad` and `KeepAlive`, the `PATH` from the moment you ran setup, and `--config` set to the absolute path of the config you gave setup: `~/Library/LaunchAgents/com.coffenated.plist` runs `hub serve --no-dashboard` (scheduler, worker, Telegram; logs in `<hub home>/data/logs/serve.log`), and `com.coffenated.dashboard.plist` runs `hub dashboard` (logs in `<hub home>/data/logs/dashboard.log`). Both also get `CLAUDE_CONFIG_DIR` from the shell that ran setup, when it is set: Claude Code keeps its login there, and without it the worker's agent looks in `~/.claude` and fails to authenticate. Restart only the dashboard with `launchctl kickstart -k gui/$(id -u)/com.coffenated.dashboard`; that never stops a worker. `launchctl bootstrap` is retried up to 3 times, 1 second apart, because it can fail while the previous agent is still being unloaded.
 4. Reports Telegram as on or off. Off is a warning (`⚠ Telegram off — set HUB_TELEGRAM_TOKEN and HUB_TELEGRAM_CHAT_ID in hub/.env to get approval messages`), never a failure.
 5. Prints an optional wake command so a sleeping Mac can run the night review: `sudo pmset repeat wakeorpoweron MTWRFSU 01:55:00`. The hub does not run it for you.
 
 Stop the LaunchAgent with:
 
 ```bash
-launchctl bootout gui/$(id -u)/com.development-hub
+launchctl bootout gui/$(id -u)/com.coffenated
 ```
 
 ### Windows setup
@@ -133,13 +133,13 @@ launchctl bootout gui/$(id -u)/com.development-hub
 The hub runs on Windows 10/11 with Node 26 (nvm-windows works), Git for Windows and Claude Code (`claude.exe`). Two things differ from the Mac:
 
 - **No OS sandbox.** macOS `sandbox-exec` does not exist, and Claude Code's own Bash sandbox is not available on native Windows. Set `"sandbox": "none"` in `config/hub.config.json`; without it `hub setup` refuses to start. With `none`, worker checks (lint, tests, build) and the worker agents' Bash commands run directly as your user. Workers still keep their Bash allow-list and the deny rules (no edits to `.git`, no reading the hub's `.env`). Only point the hub at repositories you trust.
-- **Task Scheduler instead of LaunchAgents.** Unless `--no-launchd` is given, `hub setup` registers two tasks for the current user, `development-hub serve` (`hub serve --no-dashboard`) and `development-hub dashboard`. Both run at logon and start right away. Each runs a launcher in `<data>/launch/*.cmd` under `conhost --headless`, so no console window opens. The launcher sets the `PATH` from the shell that ran setup and restarts the command 10 s after it exits. Logs go to the same `<data>/logs/*.log` files. `hub setup supervisor` adds `development-hub supervisor`, which runs at logon and every 5 minutes. The supervisor restarts serve by killing serve's process tree (found by its `--service hub-serve` argument), so the launcher loop starts it again. No admin rights are needed.
+- **Task Scheduler instead of LaunchAgents.** Unless `--no-launchd` is given, `hub setup` registers two tasks for the current user, `coffenated serve` (`hub serve --no-dashboard`) and `coffenated dashboard`. Both run at logon and start right away. Each runs a launcher in `<data>/launch/*.cmd` under `conhost --headless`, so no console window opens. The launcher sets the `PATH` from the shell that ran setup and restarts the command 10 s after it exits. Logs go to the same `<data>/logs/*.log` files. `hub setup supervisor` adds `coffenated supervisor`, which runs at logon and every 5 minutes. The supervisor restarts serve by killing serve's process tree (found by its `--service hub-serve` argument), so the launcher loop starts it again. No admin rights are needed.
 
 ```powershell
 npm install
 npm run hub -- setup                 # or --no-launchd, then: npm run hub -- serve
 npm run hub -- setup supervisor      # optional
-schtasks /End /TN "development-hub serve"; schtasks /Delete /TN "development-hub serve" /F   # remove
+schtasks /End /TN "coffenated serve"; schtasks /Delete /TN "coffenated serve" /F   # remove
 ```
 
 Stopping a task with `schtasks /End` does not end the hub process it started. To restart serve, end its node process too (Task Manager, or the supervisor's restart).
@@ -151,7 +151,7 @@ npm run hub -- setup supervisor              # install or reinstall the supervis
 npm run hub -- setup supervisor --uninstall  # remove it (serve and the dashboard keep running)
 ```
 
-The supervisor is its own LaunchAgent, `~/Library/LaunchAgents/com.development-hub.supervisor.plist`, separate from serve, so it still runs when serve has crashed. It runs `hub supervise --once` at load and then every 5 minutes (`StartInterval` 300, no `KeepAlive`), with the same `PATH`, `CLAUDE_CONFIG_DIR` and absolute `--config` as the serve agent. Logs go to `<hub home>/data/logs/supervisor.log`. Installing or uninstalling it touches only this job, never serve or the dashboard. Run `hub setup supervisor` again after changing the config path or Node.
+The supervisor is its own LaunchAgent, `~/Library/LaunchAgents/com.coffenated.supervisor.plist`, separate from serve, so it still runs when serve has crashed. It runs `hub supervise --once` at load and then every 5 minutes (`StartInterval` 300, no `KeepAlive`), with the same `PATH`, `CLAUDE_CONFIG_DIR` and absolute `--config` as the serve agent. Logs go to `<hub home>/data/logs/supervisor.log`. Installing or uninstalling it touches only this job, never serve or the dashboard. Run `hub setup supervisor` again after changing the config path or Node.
 
 Each run records when it last checked (`supervisor_alerts.checkedAt` in `hub_state`). The dashboard always shows this heartbeat above the Now strip: a quiet "Supervisor checked N min ago" line (or a quiet "not installed" note, since it is optional), and a red banner with open alerts, or when an installed supervisor has not run for more than 15 minutes (three missed runs). `GET /api/supervisor` returns it as `heartbeat`: `ok`, `stale` or `never`.
 
@@ -298,7 +298,7 @@ Approving a card starts a worker:
 
 1. The hub creates a git worktree at `<dataDir>/worktrees/<id>` on a new branch `hub/<id>-<slug>`.
 2. The worker agent runs inside Claude Code's sandbox: it can write only in that worktree, has no network, and cannot read `<hub home>/.env` (sandbox `denyRead` plus a `Read()` deny rule). Its edits are scoped to the worktree.
-3. The hub, not the agent, commits. It verifies the worktree's `.git` file bytes, rejects nested repos, gitlinks and symlinks that escape the worktree, scans staged changes for secrets and credential markers (file names like `.env`, `*.pem`, `*.key`, `id_rsa` are refused, but `*.example`, `*.sample` and `*.template` pass the name check; their content is still scanned), and commits as `Development Hub <hub@development-hub.invalid>` with `Hub-Card: <id>` and `Finding: <fingerprint>` trailers.
+3. The hub, not the agent, commits. It verifies the worktree's `.git` file bytes, rejects nested repos, gitlinks and symlinks that escape the worktree, scans staged changes for secrets and credential markers (file names like `.env`, `*.pem`, `*.key`, `id_rsa` are refused, but `*.example`, `*.sample` and `*.template` pass the name check; their content is still scanned), and commits as `Coffenated <hub@coffenated.invalid>` with `Hub-Card: <id>` and `Finding: <fingerprint>` trailers.
 4. It runs the checks under macOS Seatbelt: no network except localhost, and never the dashboard port (so agent-written code cannot approve cards); writes only in the worktree and temp; no reading `<hub home>/.env` or anything under `dataDir` (hub.db, other cards' worktrees, the observed clone) except its own worktree.
 5. It pushes only `refs/heads/hub/<name>:refs/heads/hub/<name>`, with no force, through one guarded function (`pushHubBranch`). It never merges.
 
@@ -311,7 +311,7 @@ git fetch origin 'refs/heads/hub/*:refs/remotes/origin/hub/*'
 git branch -r --list 'origin/hub/*'
 ```
 
-To stop a worker, stop `hub serve` (`launchctl bootout gui/$(id -u)/com.development-hub`, or Ctrl+C; the dashboard agent `com.development-hub.dashboard` keeps running and shows the worker as gone); shutdown closes the worker queue first. A worker run in progress stops at its next step (after the agent, before commit, before or between checks, before push): the card fails with `interrupted: hub stopped during the worker run`, nothing is pushed and the worktree is kept. A card still `running` after a crash or kill is marked failed (`interrupted: hub stopped while the worker was running`), and the owner is told, on the next `hub serve` start; that recovery is skipped while another process (a `hub card approve`) holds the run lock. A failed card keeps its worktree under `<hub home>/data/worktrees/<id>` for inspection, except when the worker made no changes or usage paused (both are cleaned up; a usage pause puts the card back to approved). An interrupted card's worktree may remain there and is cleared on that card's next run. A failed card whose worker changed nothing and committed nothing (an agent error such as an expired login, or a worktree that could not be created) has its worktree and local branch removed at once: each is a full checkout plus `node_modules`, about 1.3 GB. A failed agent call keeps the agent's own message in the card result and the run summary (for example `worker ended with status error: Failed to authenticate: OAuth session expired…`); the run page shows it as **Why it failed**.
+To stop a worker, stop `hub serve` (`launchctl bootout gui/$(id -u)/com.coffenated`, or Ctrl+C; the dashboard agent `com.coffenated.dashboard` keeps running and shows the worker as gone); shutdown closes the worker queue first. A worker run in progress stops at its next step (after the agent, before commit, before or between checks, before push): the card fails with `interrupted: hub stopped during the worker run`, nothing is pushed and the worktree is kept. A card still `running` after a crash or kill is marked failed (`interrupted: hub stopped while the worker was running`), and the owner is told, on the next `hub serve` start; that recovery is skipped while another process (a `hub card approve`) holds the run lock. A failed card keeps its worktree under `<hub home>/data/worktrees/<id>` for inspection, except when the worker made no changes or usage paused (both are cleaned up; a usage pause puts the card back to approved). An interrupted card's worktree may remain there and is cleared on that card's next run. A failed card whose worker changed nothing and committed nothing (an agent error such as an expired login, or a worktree that could not be created) has its worktree and local branch removed at once: each is a full checkout plus `node_modules`, about 1.3 GB. A failed agent call keeps the agent's own message in the card result and the run summary (for example `worker ended with status error: Failed to authenticate: OAuth session expired…`); the run page shows it as **Why it failed**.
 
 **Halt after failures in a row:** after 3 failed cards in a row (`HALT_AFTER`), the worker queue stops taking cards and records why in `hub_state` (`worker_halt`). The Now strip shows "Worker stopped … after 3 failed cards in a row. Last error: …" with **Resume worker** (`POST /api/worker/resume`, same guard as the other write routes); approved cards wait meanwhile. A card that ends done resets the count.
 

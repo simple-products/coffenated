@@ -57,7 +57,7 @@ export async function pushTestCommand(boot: Bootstrapped, io: DevicesIo): Promis
     io.out('no browser has turned notifications on (Home → Notifications in the app)');
     return 1;
   }
-  const sent = await push.test(null, { title: 'Development Hub', body: 'A test notification from hub push test.', url: '/#home', tag: 'test' });
+  const sent = await push.test(null, { title: 'Coffenated', body: 'A test notification from hub push test.', url: '/#home', tag: 'test' });
   io.out(`sent to ${sent} of ${all} browser(s)`);
   return sent > 0 ? 0 : 1;
 }

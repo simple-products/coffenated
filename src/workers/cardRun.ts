@@ -58,8 +58,8 @@ export function timed<T>(ctx: Ctx, phase: Parameters<PhaseRecorder['time']>[0], 
 
 /** The hub's commit identity; worker agents never commit. */
 export const HUB_IDENTITY: Record<string, string> = {
-  GIT_AUTHOR_NAME: 'Development Hub', GIT_AUTHOR_EMAIL: 'hub@development-hub.invalid',
-  GIT_COMMITTER_NAME: 'Development Hub', GIT_COMMITTER_EMAIL: 'hub@development-hub.invalid',
+  GIT_AUTHOR_NAME: 'Coffenated', GIT_AUTHOR_EMAIL: 'hub@coffenated.invalid',
+  GIT_COMMITTER_NAME: 'Coffenated', GIT_COMMITTER_EMAIL: 'hub@coffenated.invalid',
 };
 
 export const message = (err: unknown): string => (err instanceof Error ? err.message : String(err));

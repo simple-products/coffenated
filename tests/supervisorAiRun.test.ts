@@ -215,7 +215,7 @@ describe('tier 2 replay: the 2026-12-01 plugin incident', { timeout: 30_000 }, (
 
     expect(show(h, 'refs/heads/main', 'hub/src/claude/args.ts')).toContain(`'cc-plugin-verbs', '${PLUGIN}',`);
     expect(show(h, 'refs/heads/hub/integration', 'hub/src/claude/args.ts')).toContain(PLUGIN);
-    expect(h.calls.some((c) => c.cmd === 'launchctl' && c.args.join(' ') === 'kickstart -k gui/501/com.development-hub')).toBe(true);
+    expect(h.calls.some((c) => c.cmd === 'launchctl' && c.args.join(' ') === 'kickstart -k gui/501/com.coffenated')).toBe(true);
     expect(workerHalt(h.deps.store)).toBeNull();
     const card = h.deps.cards.get(id)!;
     expect(card.status).toBe('done');

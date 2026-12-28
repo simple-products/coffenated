@@ -1,5 +1,5 @@
 {
-  "name": "development-hub",
+  "name": "coffenated",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -26,6 +26,6 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/simple-products/development-hub.git"
+    "url": "git+https://github.com/simple-products/coffenated.git"
   }
 }

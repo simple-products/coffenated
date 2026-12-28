@@ -193,7 +193,7 @@ export async function appRoute(p: string, req: http.IncomingMessage, res: http.S
       if (!write()) return refuse(post ? 403 : 405, post ? 'forbidden' : 'method not allowed');
       discard(req);
       const sent = await push.test(deviceId, {
-        title: 'Development Hub', body: 'Notifications work on this device.', url: '/#home', tag: 'test',
+        title: 'Coffenated', body: 'Notifications work on this device.', url: '/#home', tag: 'test',
       });
       sendJson(res, 200, { sent });
       return true;

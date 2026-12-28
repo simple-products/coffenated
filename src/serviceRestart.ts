@@ -2,7 +2,7 @@ import { LAUNCH_LABEL } from './setup.js';
 import { restartCommands, WIN_SERVE_TASK } from './winTasks.js';
 
 export interface ServeRestart {
-  /** What is restarted, for notes and results (`com.development-hub` / the Task Scheduler task). */
+  /** What is restarted, for notes and results (`com.coffenated` / the Task Scheduler task). */
   label: string;
   /** Commands to run in order; the restart worked when every one exits 0. */
   commands: { cmd: string; args: string[] }[];

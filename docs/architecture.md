@@ -1,6 +1,6 @@
 # Architecture
 
-Development Hub is a local service that runs AI coding agents on one or more repositories, with a human in the loop.
+Coffenated is a local service that runs AI coding agents on one or more repositories, with a human in the loop.
 This page describes how it is put together. It names no product, machine or network.
 
 ## Parts

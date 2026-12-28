@@ -164,7 +164,7 @@ describe('release run', () => {
     expect(git(fx.origin, 'cat-file', '-t', 'v0.2.0').trim()).toBe('tag');
     expect(git(fx.origin, 'rev-parse', 'v0.2.0^{commit}').trim()).toBe(target);
     expect(git(fx.origin, 'tag', '-l', '--format=%(contents)', 'v0.2.0')).toContain('# Release v0.2.0');
-    expect(git(fx.origin, 'tag', '-l', '--format=%(taggername)', 'v0.2.0').trim()).toBe('Development Hub');
+    expect(git(fx.origin, 'tag', '-l', '--format=%(taggername)', 'v0.2.0').trim()).toBe('Coffenated');
     const msg = git(fx.origin, 'log', '-1', '--format=%B', branch);
     expect(msg).toBe(`release(hub): v0.2.0\n\nHub-Card: ${s.card.id}\nRelease: v0.2.0\nRelease-Target: ${target}\n\n`);
     expect(git(fx.origin, 'diff', '--name-only', `main..${branch}`).trim().split('\n').sort()).toEqual(RELEASE_FILES('0.2.0'));

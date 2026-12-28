@@ -15,7 +15,7 @@ const RULES = [
   ['home path', /\/Users\/[a-z][a-z0-9._-]*\//i],
   ['private git host', /ssh\.dev\.azure\.com|dev\.azure\.com\/[a-z]/i],
   // git@host is an ssh remote (git@github.com:owner/repo), not an address.
-  ['email address', /(?<![A-Za-z0-9._%+-])(?!git@)[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com|example\.|development-hub\.invalid)[A-Za-z0-9.-]+\.(com|net|org|io|vn|jp)\b/],
+  ['email address', /(?<![A-Za-z0-9._%+-])(?!git@)[A-Za-z0-9._%+-]+@(?!users\.noreply\.github\.com|example\.|coffenated\.invalid)[A-Za-z0-9.-]+\.(com|net|org|io|vn|jp)\b/],
 ];
 // Extra words the owner keeps out of the tree, one regular expression per line in an untracked local file.
 let extra = [];
