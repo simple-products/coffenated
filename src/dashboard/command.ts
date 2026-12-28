@@ -90,7 +90,7 @@ export async function startDashboard(
     ...(boot.feedback ? { feedback: boot.feedback } : {}), learner: boot,
     forProject: projectScopes(boot, io.err),
     app: {
-      devices: createDeviceStore(boot.db), remoteOrigin: boot.config.dashboard.remoteOrigin ?? null, home: (now) => buildHome(boot.db, now, { workerSlots: boot.config.workerSlots }),
+      devices: createDeviceStore(boot.db), remoteOrigin: boot.config.dashboard.remoteOrigin ?? null, home: (now) => buildHome(boot.db, now, { workerSlots: boot.config.workerSlots, config: boot.config }),
       push: createPushSender({ db: boot.db, subject: pushSubject(boot.config.dashboard), log: (l) => io.err(boot.redactor.text(l)) }),
     },
     onboarding: { config: boot.config, db: boot.db, store: boot.store, exec: boot.exec, log: (l) => io.out(`onboarding: ${boot.redactor.text(l)}`) },

@@ -294,10 +294,16 @@ export async function runSetup(configPath: string, io: CliIo, opts: SetupOpts): 
   adoptLegacyProject(db, config.projectId);
   const store = scopeProjectState(createTraceStore(db, createRedactor([])), config.projectId);
   try {
-    const remote = resolveRemote(config.observedRemote);
-    io.out(`observed clone: ${await ensureObservedClone(config, opts.exec, remote)} (${config.observedRepoPath})`);
-    const synced = await syncObserved(config, opts.exec, store);
-    io.out(`observed synced at ${synced.sha}${synced.installed.length > 0 ? ` (installed: ${synced.installed.join(', ')})` : ''}`);
+    // A fresh install has no project yet: projects are added on the dashboard (Projects → Add a project) and get their
+    // own clones, so the config's own observed clone is optional.
+    if (config.observedRemote) {
+      const remote = resolveRemote(config.observedRemote);
+      io.out(`observed clone: ${await ensureObservedClone(config, opts.exec, remote)} (${config.observedRepoPath})`);
+      const synced = await syncObserved(config, opts.exec, store);
+      io.out(`observed synced at ${synced.sha}${synced.installed.length > 0 ? ` (installed: ${synced.installed.join(', ')})` : ''}`);
+    } else {
+      io.out('· no project repository in the config: add your first project on the dashboard (Projects → Add a project)');
+    }
   } catch (err) {
     io.err(err instanceof Error ? err.message : String(err));
     return 1;

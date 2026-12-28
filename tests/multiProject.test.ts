@@ -28,7 +28,7 @@ function setup(slots = 1) {
   const root = mkdtempSync(path.join(tmpdir(), 'multi-'));
   mkdirSync(path.join(root, 'repo'));
   const configPath = path.join(root, 'hub.config.json');
-  writeFileSync(configPath, JSON.stringify({ observedRepoPath: 'repo', dataDir: 'data', secretEnvFiles: [], workerSlots: slots }));
+  writeFileSync(configPath, JSON.stringify({ observedRepoPath: 'repo', observedRemote: 'https://example.com/app.git', dataDir: 'data', secretEnvFiles: [], workerSlots: slots }));
   const boot = bootstrap(configPath, { env: {} });
   const projectsRoot = path.join(root, 'home', 'projects');
   const dir = path.join(projectsRoot, 'geo');
@@ -176,5 +176,34 @@ describe('one serve, several projects', () => {
     expect(await projectsCommand(boot, ['usage'], {}, io)).toBe(0);
     expect(out.some((l) => l.startsWith('geo ') && l.includes('P3'))).toBe(true);
     boot.store.close();
+  });
+});
+
+describe('a fresh install', () => {
+  it('leaves a project with no repository off: no reviews and no worker slots', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'fresh-'));
+    const configPath = path.join(root, 'hub.config.json');
+    writeFileSync(configPath, JSON.stringify({ observedRepoPath: 'repo', dataDir: 'data', secretEnvFiles: [] }));
+    const boot = bootstrap(configPath, { env: {} });
+    const { projectHasRepository } = await import('../src/projects/repository.js');
+    expect(projectHasRepository(boot.db, boot.config.projectId, boot.config)).toBe(false);
+    boot.db.prepare('UPDATE projects SET repo_url = ? WHERE id = ?').run('https://example.com/app.git', boot.config.projectId);
+    expect(projectHasRepository(boot.db, boot.config.projectId, boot.config)).toBe(true);
+  });
+});
+
+describe('startupHints', () => {
+  it('asks for a first project, and off macOS for the sandbox choice', async () => {
+    const root = mkdtempSync(path.join(tmpdir(), 'hints-'));
+    const configPath = path.join(root, 'hub.config.json');
+    writeFileSync(configPath, JSON.stringify({ observedRepoPath: 'repo', dataDir: 'data', secretEnvFiles: [] }));
+    const boot = bootstrap(configPath, { env: {} });
+    const { startupHints } = await import('../src/cli.js');
+    const win = startupHints(boot, 'win32');
+    expect(win.some((l) => l.includes('"sandbox": "none"'))).toBe(true);
+    expect(win.some((l) => l.includes('Add a project'))).toBe(true);
+    expect(startupHints(boot, 'darwin').some((l) => l.includes('sandbox'))).toBe(false);
+    boot.db.prepare('UPDATE projects SET repo_url = ? WHERE id = ?').run('https://example.com/app.git', boot.config.projectId);
+    expect(startupHints(boot, 'darwin')).toEqual([]);
   });
 });

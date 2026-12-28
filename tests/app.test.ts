@@ -268,8 +268,9 @@ describe('dashboard through the private https proxy', () => {
 describe('home', () => {
   it('counts what waits for the owner per project, needs first', () => {
     const db = openDatabase(':memory:');
+    db.prepare("UPDATE projects SET repo_url = 'https://example.com/app.git' WHERE id = 'example'").run();
     const now = new Date('2026-12-06T10:00:00Z');
-    db.prepare("INSERT INTO projects (id, name, created_at, settings_json) VALUES ('calc', 'Tiny Calc', 'x', '{\"priority\":\"P1\"}')").run();
+    db.prepare("INSERT INTO projects (id, name, repo_url, created_at, settings_json) VALUES ('calc', 'Tiny Calc', 'https://example.com/calc.git', 'x', '{\"priority\":\"P1\"}')").run();
     const ins = db.prepare(`INSERT INTO approvals (id, kind, fingerprint, project_id, module_id, severity, title, detail, worker_role, status, created_at, finished_at)
       VALUES (?1, 'task', ?1, ?2, 'm', 'info', 't', 'd', 'fixer', ?3, ?4, ?5)`);
     ins.run('a', 'calc', 'open', '2026-12-06T08:00:00Z', null);
@@ -287,8 +288,9 @@ describe('home', () => {
 
   it('hub status: shared slots, online nodes, scheduler heartbeat, usage pause', () => {
     const db = openDatabase(':memory:');
+    db.prepare("UPDATE projects SET repo_url = 'https://example.com/app.git' WHERE id = 'example'").run();
     const now = new Date('2026-12-06T10:00:00Z');
-    db.prepare("INSERT INTO projects (id, name, created_at, settings_json) VALUES ('calc', 'Tiny Calc', 'x', '{}')").run();
+    db.prepare("INSERT INTO projects (id, name, repo_url, created_at, settings_json) VALUES ('calc', 'Tiny Calc', 'https://example.com/calc.git', 'x', '{}')").run();
     const ins = db.prepare(`INSERT INTO approvals (id, kind, fingerprint, project_id, module_id, severity, title, detail, worker_role, status, created_at)
       VALUES (?1, 'task', ?1, ?2, 'm', 'info', 't', 'd', 'fixer', ?3, 'x')`);
     ins.run('a', 'calc', 'running');
@@ -302,8 +304,17 @@ describe('home', () => {
     state.run('paused_until', String(now.getTime() + 60_000));
     expect(buildHome(db, now, { workerSlots: 2 }).hub).toEqual({
       scheduler: true, workerSlots: 2, nodesOnline: 1, nodeSlots: 2, running: 1, queued: 2, busyProjects: 2,
-      pausedUntil: '2026-12-06T10:01:00.000Z',
+      pausedUntil: '2026-12-06T10:01:00.000Z', sandboxNeeded: false,
     });
+  });
+
+  it('a fresh install: the placeholder project has no repository, and off macOS the sandbox is still to choose', () => {
+    const db = openDatabase(':memory:');
+    const config = { projectId: 'example', observedRemote: null, observedRepoPath: '/nowhere', sandbox: undefined };
+    const home = buildHome(db, new Date('2026-12-06T10:00:00Z'), { config, platform: 'win32' });
+    expect(home.projects.find((p) => p.id === 'example')?.hasRepository).toBe(false);
+    expect(home.hub.sandboxNeeded).toBe(true);
+    expect(buildHome(db, new Date(), { config: { ...config, sandbox: 'none' }, platform: 'win32' }).hub.sandboxNeeded).toBe(false);
   });
 });
 

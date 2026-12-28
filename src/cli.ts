@@ -6,7 +6,8 @@ import { devicesCommand, pushTestCommand } from './cli/devices.js';
 import { parseArgs } from 'node:util';
 import { createExec, installKillOnSignal, type Exec } from './exec.js';
 import { runSetup, runSetupSupervisor } from './setup.js';
-import { bootstrap, DEFAULT_CONFIG_PATH } from './bootstrap.js';
+import { bootstrap, DEFAULT_CONFIG_PATH, type Bootstrapped } from './bootstrap.js';
+import { projectHasRepository } from './projects/repository.js';
 import type { ClaudeRunner } from './claude/runner.js';
 import { isolationViolation } from './claude/streamParser.js';
 import { runDashboard, signalPromise, startDashboard } from './dashboard/command.js';
@@ -195,6 +196,20 @@ async function tryStartDashboard(
   }
 }
 
+/** What a new install still needs: a first project, and off macOS the sandbox choice. */
+export function startupHints(boot: Pick<Bootstrapped, 'config' | 'db'>, platform: NodeJS.Platform = process.platform): string[] {
+  const out: string[] = [];
+  if (platform !== 'darwin' && boot.config.sandbox !== 'none') {
+    out.push(`⚠ Worker cards cannot run yet: the macOS sandbox does not exist on ${platform}. Set "sandbox": "none" in the hub `
+      + 'config and restart. Agent-written code then runs as you, without an OS sandbox; only add repositories you trust.');
+  }
+  const ids = (boot.db.prepare('SELECT id FROM projects').all() as { id: string }[]).map((p) => p.id);
+  if (!ids.some((id) => projectHasRepository(boot.db, id, boot.config))) {
+    out.push('No project yet: open the dashboard and add one (Projects → Add a project).');
+  }
+  return out;
+}
+
 /** `--no-dashboard`: the dashboard runs as its own `hub dashboard` process and reaches this one through the serve link. */
 async function serve(configPath: string, io: CliIo, overrides: CliOverrides, noDashboard = false): Promise<number> {
   const boot = bootstrap(configPath, overrides);
@@ -209,6 +224,7 @@ async function serve(configPath: string, io: CliIo, overrides: CliOverrides, noD
     if (noDashboard) io.out('Dashboard off: run `hub dashboard` as its own process');
     io.out('Scheduler running (light every 2 h 08:00-20:00, full 02:00-07:59, daily summary 08:00)');
     io.out(tg.client ? 'Telegram on' : 'Telegram off (set HUB_TELEGRAM_TOKEN and HUB_TELEGRAM_CHAT_ID in the hub home .env)');
+    for (const line of startupHints(boot)) io.out(line);
     await (overrides.stop ?? signalPromise());
     await services.stop();
     await dashboard?.close();

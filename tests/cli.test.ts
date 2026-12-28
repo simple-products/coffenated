@@ -36,7 +36,7 @@ function setup(res: AgentCallResult = result()) {
   const configPath = path.join(root, 'hub.config.json');
   const b = { maxTokensPerRun: 1000, maxTokensPerAgent: 800, timeoutMs: 5000 };
   writeFileSync(configPath, JSON.stringify({
-    observedRepoPath: 'repo', dataDir: 'data', contextFiles: ['CLAUDE.md'],
+    observedRepoPath: 'repo', observedRemote: 'https://example.com/app.git', dataDir: 'data', contextFiles: ['CLAUDE.md'],
     budgets: { smoke: b, light: b, full: b, worker: b },
   }));
   const runner: ClaudeRunner = { run: vi.fn(async () => res) };
