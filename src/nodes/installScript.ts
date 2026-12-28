@@ -18,7 +18,7 @@ export function nodeApiUrl(at: { host: string; port: number; url?: string | unde
  * no Node 26+ is on PATH, asks for the node token on the terminal (never on the command line) and keeps it in a
  * mode-600 env file, downloads the agent bundle from the coordinator, and runs it as a login service (launchd
  * LaunchAgent on macOS, systemd user unit on Linux) that restarts it, including after it updates itself.
- * Everything lives in ~/.development-hub-node (HUB_NODE_HOME) and ~/.config/development-hub/node.env.
+ * Everything lives in ~/.coffenated-node (HUB_NODE_HOME) and ~/.config/coffenated/node.env.
  */
 export function installScript(url: string): string {
   const quoted = `'${url.replace(/'/g, `'\\''`)}'`;

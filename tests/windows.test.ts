@@ -9,7 +9,7 @@ import { serveRestart } from '../src/serviceRestart.js';
 import { runSetup, runSetupSupervisor } from '../src/setup.js';
 import { escapeCmdArg, resolveSpawn, whichWindows } from '../src/winCommand.js';
 import {
-  launcherCmd, restartCommands, SERVICE_MARKER, taskXml, WIN_DASHBOARD_TASK, WIN_SERVE_TASK, WIN_SUPERVISOR_TASK,
+  launcherCmd, LEGACY_WIN_TASKS, restartCommands, SERVICE_MARKER, taskXml, WIN_DASHBOARD_TASK, WIN_SERVE_TASK, WIN_SUPERVISOR_TASK,
 } from '../src/winTasks.js';
 import { getSandboxMode, SANDBOX_EXEC, sandboxed, SandboxUnavailableError, setSandboxMode } from '../src/workers/seatbelt.js';
 
@@ -130,7 +130,7 @@ describe('winTasks', () => {
   });
 
   it('serveRestart picks launchctl on macOS, the task on Windows, nothing elsewhere', () => {
-    expect(serveRestart(501, 'darwin')?.commands).toEqual([{ cmd: 'launchctl', args: ['kickstart', '-k', 'gui/501/com.development-hub'] }]);
+    expect(serveRestart(501, 'darwin')?.commands).toEqual([{ cmd: 'launchctl', args: ['kickstart', '-k', 'gui/501/com.coffenated'] }]);
     expect(serveRestart(0, 'win32')?.commands.at(-1)).toEqual({ cmd: 'schtasks', args: ['/Run', '/TN', WIN_SERVE_TASK] });
     expect(serveRestart(0, 'linux')).toBeNull();
   });
@@ -188,8 +188,10 @@ describe('hub setup on Windows', () => {
     }));
     return { root, cfgPath, observed };
   }
-  const recorder = (calls: string[][]): Exec => async (cmd, args) => {
+  /** Records every command; `legacy: false` answers that no task from before the rename is registered. */
+  const recorder = (calls: string[][], { legacy = true } = {}): Exec => async (cmd, args) => {
     calls.push([cmd, ...args]);
+    if (!legacy && cmd === 'schtasks' && args[0] === '/Query') return { code: 1, stdout: '', stderr: 'not found', timedOut: false };
     return cmd === 'node' ? ok('v26.1.0') : ok('abc\n');
   };
 
@@ -214,10 +216,15 @@ describe('hub setup on Windows', () => {
     });
     expect(code, out.join('\n')).toBe(0);
     const sch = calls.filter((c) => c[0] === 'schtasks').map((c) => c.slice(1, 3).join(' '));
+    // Each old development-hub task is ended, its launcher loop killed, and deleted before the new one is made.
     expect(sch).toEqual([
-      `/End /TN`, `/Create /XML`, `/Run /TN`,
-      `/End /TN`, `/Create /XML`, `/Run /TN`,
+      `/Query /TN`, `/End /TN`, `/Delete /TN`, `/End /TN`, `/Create /XML`, `/Run /TN`,
+      `/Query /TN`, `/End /TN`, `/Delete /TN`, `/End /TN`, `/Create /XML`, `/Run /TN`,
     ]);
+    expect(calls.filter((c) => c[0] === 'schtasks' && c[1] === '/Delete').map((c) => c[3]))
+      .toEqual([LEGACY_WIN_TASKS[WIN_SERVE_TASK], LEGACY_WIN_TASKS[WIN_DASHBOARD_TASK]]);
+    expect(calls.some((c) => c[0] === 'powershell.exe' && c.at(-1)!.includes("\\launch\\hub-serve.cmd"))).toBe(true);
+    expect(out).toContain('Old scheduled task removed: development-hub serve');
     expect(calls.filter((c) => c[0] === 'schtasks' && c[1] === '/Run').map((c) => c[3])).toEqual([WIN_SERVE_TASK, WIN_DASHBOARD_TASK]);
     const launcher = readFileSync(path.join(root, 'data', 'launch', 'hub-serve.cmd'), 'utf8');
     expect(launcher).toContain('"serve" "--no-dashboard" "--config"');
@@ -239,6 +246,19 @@ describe('hub setup on Windows', () => {
     expect(readFileSync(path.join(root, 'data', 'launch', 'hub-supervisor.cmd'), 'utf8')).not.toContain('goto loop');
     calls.length = 0;
     expect(await runSetupSupervisor(cfgPath, true, io, { exec: recorder(calls), home: tmpdir(), uid: 0, platform: 'win32' })).toBe(0);
-    expect(calls).toEqual([['schtasks', '/Delete', '/TN', WIN_SUPERVISOR_TASK, '/F']]);
+    expect(calls.filter((c) => c[1] === '/Delete')).toEqual([
+      ['schtasks', '/Delete', '/TN', 'development-hub supervisor', '/F'], ['schtasks', '/Delete', '/TN', WIN_SUPERVISOR_TASK, '/F']]);
+  });
+
+  it('with no task from before the rename, setup only queries for it', async () => {
+    const { cfgPath } = hubRoot('none');
+    const calls: string[][] = [];
+    const code = await runSetup(cfgPath, { out: () => {}, err: () => {} }, {
+      launchd: true, exec: recorder(calls, { legacy: false }), home: tmpdir(), uid: 0, platform: 'win32', telegramOn: false,
+      nodePath: 'C:\\nvm\\node.exe', pathEnv: 'C:\\nvm', windowsUser: 'PC\\me',
+    });
+    expect(code).toBe(0);
+    expect(calls.filter((c) => c[0] === 'schtasks').map((c) => c[1])).toEqual(
+      ['/Query', '/End', '/Create', '/Run', '/Query', '/End', '/Create', '/Run']);
   });
 });

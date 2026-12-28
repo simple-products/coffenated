@@ -104,7 +104,7 @@ function sandboxNotice(hub) {
 function welcomeCard(hub) {
   const step = (title, text) => el('li', {}, el('strong', {}, title), ' ', text);
   return el('section', { class: 'card home__welcome', 'aria-labelledby': 'home-welcome' },
-    el('h2', { class: 'card__title', id: 'home-welcome' }, 'Welcome to Development Hub'),
+    el('h2', { class: 'card__title', id: 'home-welcome' }, 'Welcome to Coffenated'),
     el('p', {}, 'Agents review your repositories and do the tasks you approve, each on its own branch. Nothing reaches your main branch unless you merge it.'),
     sandboxNotice(hub),
     el('ol', { class: 'home__steps' },

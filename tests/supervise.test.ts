@@ -318,8 +318,8 @@ describe('cli: hub supervise --once / hub telegram chat-id', () => {
       env: {}, dashboardFetch, now: () => NOW, exec, probePort: up, platform: 'darwin',
     })).toBe(0);
     expect(h.out).toContain('supervise: 2 open alerts (serveDown, serveDown)');
-    expect(h.out.some((l) => /^fix kickstart \(card [0-9a-f]{8}\): ok: kickstarted com\.development-hub/.test(l))).toBe(true);
-    expect(calls.some((c) => /^launchctl kickstart -k gui\/\d+\/com\.development-hub$/.test(c))).toBe(true);
+    expect(h.out.some((l) => /^fix kickstart \(card [0-9a-f]{8}\): ok: kickstarted com\.coffenated/.test(l))).toBe(true);
+    expect(calls.some((c) => /^launchctl kickstart -k gui\/\d+\/com\.coffenated$/.test(c))).toBe(true);
     expect(h.out).toContain('Telegram off (set HUB_TELEGRAM_TOKEN and HUB_TELEGRAM_CHAT_ID in the hub home .env)');
   });
 

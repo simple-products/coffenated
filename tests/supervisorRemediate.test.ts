@@ -188,7 +188,7 @@ describe('restart serve', () => {
     const run = (min: number) => remediateOnce(s.deps, snap({ nowMs: NOW + min * MIN }), down);
     const r = await run(0);
     expect(r).toMatchObject([{ kind: 'kickstart', ok: true }]);
-    expect(s.calls).toContain('launchctl kickstart -k gui/501/com.development-hub');
+    expect(s.calls).toContain('launchctl kickstart -k gui/501/com.coffenated');
     expect(s.cards.get(r[0]!.cardId)).toMatchObject({ title: 'Supervisor: restart hub serve', status: 'done' });
     expect(await run(5)).toEqual([]);
     expect(await run(11)).toMatchObject([{ kind: 'kickstart' }]);

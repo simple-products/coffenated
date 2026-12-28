@@ -38,7 +38,7 @@ describe('checkPrereqs', () => {
 
 describe('launchAgentPlist', () => {
   const xml = launchAgentPlist({
-    label: 'com.development-hub', nodePath: '/usr/local/bin/node', hubDir: '/a & b/hub', logDir: '/a & b/hub/data/logs', path: '/opt/x:/usr/bin',
+    label: 'com.coffenated', nodePath: '/usr/local/bin/node', hubDir: '/a & b/hub', logDir: '/a & b/hub/data/logs', path: '/opt/x:/usr/bin',
     args: ['serve', '--no-dashboard', '--config', '/a & b/hub/data/c.json'], logName: 'serve.log',
   });
   it('leaves CLAUDE_CONFIG_DIR out when it is not set', () => {
@@ -79,7 +79,7 @@ describe('runSetupSupervisor', () => {
     return { root, cfgPath, home: path.join(root, 'home') };
   }
 
-  it('installs com.development-hub.supervisor: supervise --once every 300 s with serve\'s env and config', async () => {
+  it('installs com.coffenated.supervisor: supervise --once every 300 s with serve\'s env and config', async () => {
     const { root, cfgPath, home } = supRoot();
     const calls: string[][] = [];
     const exec: Exec = async (cmd, args) => {
@@ -90,7 +90,7 @@ describe('runSetupSupervisor', () => {
     const code = await runSetupSupervisor(cfgPath, false, { out: (l) => out.push(l), err: (l) => out.push(l) },
       { exec, home, uid: 501, platform: 'darwin' as const, nodePath: '/n/node', pathEnv: '/p1:/p2', claudeConfigDir: '/u/.claude-work' });
     expect(code).toBe(0);
-    const plist = path.join(home, 'Library', 'LaunchAgents', 'com.development-hub.supervisor.plist');
+    const plist = path.join(home, 'Library', 'LaunchAgents', 'com.coffenated.supervisor.plist');
     const xml = readFileSync(plist, 'utf8');
     expect(xml).toMatch(/<string>supervise<\/string>\s*<string>--once<\/string>\s*<string>--config<\/string>/);
     expect(xml).toContain(`<string>${cfgPath}</string>`);
@@ -101,15 +101,35 @@ describe('runSetupSupervisor', () => {
     expect(existsSync(path.join(root, 'data', 'logs'))).toBe(true);
     // Only the supervisor's job is touched: serve and the dashboard keep running.
     expect(calls).toEqual([
-      ['launchctl', 'bootout', 'gui/501/com.development-hub.supervisor'],
+      ['launchctl', 'bootout', 'gui/501/com.coffenated.supervisor'],
       ['launchctl', 'bootstrap', 'gui/501', plist],
     ]);
     expect(out).toContain(`LaunchAgent installed: ${plist}`);
   });
 
+  it('replaces the supervisor agent from before the rename (com.development-hub.supervisor)', async () => {
+    const { cfgPath, home } = supRoot();
+    const old = path.join(home, 'Library', 'LaunchAgents', 'com.development-hub.supervisor.plist');
+    mkdirSync(path.dirname(old), { recursive: true });
+    writeFileSync(old, 'x');
+    const calls: string[][] = [];
+    const exec: Exec = async (cmd, args) => {
+      calls.push([cmd, ...args]);
+      return ok();
+    };
+    const out: string[] = [];
+    const code = await runSetupSupervisor(cfgPath, false, { out: (l) => out.push(l), err: (l) => out.push(l) },
+      { exec, home, uid: 501, platform: 'darwin' as const, nodePath: '/n/node', pathEnv: '/p' });
+    expect(code).toBe(0);
+    expect(existsSync(old)).toBe(false);
+    expect(calls[0]).toEqual(['launchctl', 'bootout', 'gui/501/com.development-hub.supervisor']);
+    expect(out).toContain('Old LaunchAgent removed: com.development-hub.supervisor');
+    expect(existsSync(path.join(home, 'Library', 'LaunchAgents', 'com.coffenated.supervisor.plist'))).toBe(true);
+  });
+
   it('uninstalls: boots the job out and removes the plist', async () => {
     const { cfgPath, home } = supRoot();
-    const plist = path.join(home, 'Library', 'LaunchAgents', 'com.development-hub.supervisor.plist');
+    const plist = path.join(home, 'Library', 'LaunchAgents', 'com.coffenated.supervisor.plist');
     mkdirSync(path.dirname(plist), { recursive: true });
     writeFileSync(plist, 'x');
     const calls: string[][] = [];
@@ -121,7 +141,7 @@ describe('runSetupSupervisor', () => {
     const code = await runSetupSupervisor(cfgPath, true, { out: (l) => out.push(l), err: () => {} }, { exec, home, uid: 501, platform: 'darwin' as const });
     expect(code).toBe(0);
     expect(existsSync(plist)).toBe(false);
-    expect(calls).toEqual([['launchctl', 'bootout', 'gui/501/com.development-hub.supervisor']]);
+    expect(calls).toEqual([['launchctl', 'bootout', 'gui/501/com.coffenated.supervisor']]);
     expect(out).toContain(`LaunchAgent removed: ${plist}`);
     // A second uninstall (nothing installed) still succeeds.
     expect(await runSetupSupervisor(cfgPath, true, { out: () => {}, err: () => {} }, { exec, home, uid: 501, platform: 'darwin' as const })).toBe(0);
@@ -134,7 +154,7 @@ describe('runSetupSupervisor', () => {
     const code = await runSetupSupervisor(cfgPath, false, { out: () => {}, err: (l) => errs.push(l) },
       { exec, home, uid: 501, platform: 'darwin' as const, sleep: async () => undefined });
     expect(code).toBe(1);
-    expect(errs.some((l) => l.includes('launchctl bootstrap failed for com.development-hub.supervisor'))).toBe(true);
+    expect(errs.some((l) => l.includes('launchctl bootstrap failed for com.coffenated.supervisor'))).toBe(true);
     const calls: string[] = [];
     const spy: Exec = async (cmd) => {
       calls.push(cmd);
@@ -154,9 +174,9 @@ describe('runSetupSupervisor', () => {
     };
     const io = { out: () => {}, err: () => {} };
     expect(await main(['setup', 'supervisor', '--config', cfgPath], io, { exec, home, platform: 'darwin' })).toBe(0);
-    expect(existsSync(path.join(home, 'Library', 'LaunchAgents', 'com.development-hub.supervisor.plist'))).toBe(true);
+    expect(existsSync(path.join(home, 'Library', 'LaunchAgents', 'com.coffenated.supervisor.plist'))).toBe(true);
     expect(await main(['setup', 'supervisor', '--uninstall', '--config', cfgPath], io, { exec, home, platform: 'darwin' })).toBe(0);
-    expect(existsSync(path.join(home, 'Library', 'LaunchAgents', 'com.development-hub.supervisor.plist'))).toBe(false);
+    expect(existsSync(path.join(home, 'Library', 'LaunchAgents', 'com.coffenated.supervisor.plist'))).toBe(false);
     const errs: string[] = [];
     expect(await main(['setup', 'bogus', '--config', cfgPath], { out: () => {}, err: (l) => errs.push(l) }, { exec, home, platform: 'darwin' })).toBe(1);
     expect(errs.join('\n')).toContain('hub setup supervisor [--uninstall]');
@@ -225,8 +245,8 @@ describe('runSetup', () => {
       { launchd: true, exec, home, uid: 501, platform: 'darwin' as const, nodePath: '/n/node', pathEnv: '/p1:/p2', telegramOn: true, claudeConfigDir: '/u/.claude-work' });
     expect(code).toBe(0);
     expect(out).toContain('✓ Telegram on');
-    const plist = path.join(home, 'Library', 'LaunchAgents', 'com.development-hub.plist');
-    const dash = path.join(home, 'Library', 'LaunchAgents', 'com.development-hub.dashboard.plist');
+    const plist = path.join(home, 'Library', 'LaunchAgents', 'com.coffenated.plist');
+    const dash = path.join(home, 'Library', 'LaunchAgents', 'com.coffenated.dashboard.plist');
     const serveXml = readFileSync(plist, 'utf8');
     const dashXml = readFileSync(dash, 'utf8');
     expect(serveXml).toContain('/p1:/p2');
@@ -239,8 +259,8 @@ describe('runSetup', () => {
     // The agent's login lives in CLAUDE_CONFIG_DIR: without it the worker's claude finds no (or an expired) login.
     for (const xml of [serveXml, dashXml]) expect(xml).toMatch(/<key>CLAUDE_CONFIG_DIR<\/key>\s*<string>\/u\/\.claude-work<\/string>/);
     expect(existsSync(path.join(root, 'data', 'logs'))).toBe(true);
-    expect(calls).toContainEqual(['launchctl', 'bootout', 'gui/501/com.development-hub']);
-    expect(calls).toContainEqual(['launchctl', 'bootout', 'gui/501/com.development-hub.dashboard']);
+    expect(calls).toContainEqual(['launchctl', 'bootout', 'gui/501/com.coffenated']);
+    expect(calls).toContainEqual(['launchctl', 'bootout', 'gui/501/com.coffenated.dashboard']);
     expect(calls).toContainEqual(['launchctl', 'bootstrap', 'gui/501', plist]);
     expect(calls).toContainEqual(['launchctl', 'bootstrap', 'gui/501', dash]);
     expect(out).toContain(`LaunchAgent installed: ${dash}`);

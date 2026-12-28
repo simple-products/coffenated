@@ -33,14 +33,17 @@ curl -fsSL https://<machine>.<tailnet>.ts.net:4410/node/v1/install.sh | sh -s --
 ```
 
 No clone of the hub is needed. The installer:
-- installs Node.js 26 from nodejs.org (checksum-verified) into `~/.development-hub-node/node` when no Node 26+ is on PATH;
-- asks for the token on the terminal and keeps it in `~/.config/development-hub/node.env` (mode 600);
+- installs Node.js 26 from nodejs.org (checksum-verified) into `~/.coffenated-node/node` when no Node 26+ is on PATH;
+- asks for the token on the terminal and keeps it in `~/.config/coffenated/node.env` (mode 600);
 - downloads the agent (one bundled file, built by the coordinator from its own source: `GET /node/v1/agent.mjs`, token
   required, checked against its `X-Hub-Agent-Version`);
-- runs it as a login service that restarts it: a LaunchAgent `com.development-hub.node` on macOS (log
-  `~/Library/Logs/development-hub-node.log`), a systemd user unit `development-hub-node` on Linux (`journalctl --user`).
+- runs it as a login service that restarts it: a LaunchAgent `com.coffenated.node` on macOS (log
+  `~/Library/Logs/coffenated-node.log`), a systemd user unit `coffenated-node` on Linux (`journalctl --user`).
 
 Run the installer again to change the slots or after a token rotation; `… | sh -s -- --uninstall` removes it all.
+A node installed before the rename to Coffenated keeps working under its old names (`~/.development-hub-node`,
+`com.development-hub.node`); run the installer again to move its folder and token to the new names and remove the old
+service.
 The agent **updates itself**: each heartbeat reply names the coordinator's agent version; when it differs, the node
 downloads it, checks it, replaces its file, finishes its running cards and exits, and the service starts the new one.
 

@@ -15,9 +15,15 @@ import path from 'node:path';
  */
 
 /** Task names (root folder of Task Scheduler) and `--service` markers. */
-export const WIN_SERVE_TASK = 'development-hub serve';
-export const WIN_DASHBOARD_TASK = 'development-hub dashboard';
-export const WIN_SUPERVISOR_TASK = 'development-hub supervisor';
+export const WIN_SERVE_TASK = 'coffenated serve';
+export const WIN_DASHBOARD_TASK = 'coffenated dashboard';
+export const WIN_SUPERVISOR_TASK = 'coffenated supervisor';
+/** Task names from before the rename to Coffenated; setup removes them (setup.ts removeLegacyTask). */
+export const LEGACY_WIN_TASKS: Readonly<Record<string, string>> = Object.freeze({
+  [WIN_SERVE_TASK]: 'development-hub serve',
+  [WIN_DASHBOARD_TASK]: 'development-hub dashboard',
+  [WIN_SUPERVISOR_TASK]: 'development-hub supervisor',
+});
 
 /** `--service` marker of each task's hub command (unique, none a prefix of another). */
 export const SERVICE_MARKER: Readonly<Record<string, string>> = Object.freeze({
@@ -167,4 +173,13 @@ export function restartCommands(task: string): { cmd: string; args: string[] }[]
     { cmd: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-Command', ps] },
     { cmd: 'schtasks', args: ['/Run', '/TN', task] },
   ];
+}
+
+/** Kill a task's launcher loop (the headless console running `<marker>.cmd`) with everything under it. */
+export function launcherKillCommand(task: string): { cmd: string; args: string[] } {
+  const marker = SERVICE_MARKER[task];
+  if (!marker) throw new Error(`unknown hub task ${task}`);
+  const ps = "Get-CimInstance Win32_Process -Filter \"Name='conhost.exe' OR Name='cmd.exe'\" | Where-Object { $_.CommandLine -like "
+    + `'*\\launch\\${marker}.cmd*' } | ForEach-Object { taskkill.exe /PID $_.ProcessId /T /F | Out-Null }`;
+  return { cmd: 'powershell.exe', args: ['-NoProfile', '-NonInteractive', '-Command', ps] };
 }
