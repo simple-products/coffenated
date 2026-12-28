@@ -1,0 +1,195 @@
+[
+  {
+    "id": "billing",
+    "name": "Billing",
+    "frontendPaths": [
+      "frontend/src/pages/Billing*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/billing.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/billing",
+      "docs/plans/billing",
+      "docs/specs/billing"
+    ]
+  },
+  {
+    "id": "pricing",
+    "name": "Pricing",
+    "frontendPaths": [
+      "frontend/src/pages/PricingPage.tsx",
+      "frontend/src/pages/PricingSettingsTab.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/pricing.ts",
+      "backend/src/routes/pricingSettings.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/pricing",
+      "docs/plans/pricing",
+      "docs/specs/pricing"
+    ]
+  },
+  {
+    "id": "orders",
+    "name": "Orders",
+    "frontendPaths": [
+      "frontend/src/pages/Orders*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/orders.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/orders",
+      "docs/specs/orders"
+    ]
+  },
+  {
+    "id": "shipping",
+    "name": "Shipping",
+    "frontendPaths": [
+      "frontend/src/pages/Shipping*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/shipping.ts",
+      "backend/src/routes/carriers.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/shipping",
+      "docs/plans/shipping",
+      "docs/specs/shipping"
+    ]
+  },
+  {
+    "id": "search",
+    "name": "Search",
+    "frontendPaths": [
+      "frontend/src/pages/SearchPage.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/search.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/search",
+      "docs/specs/search"
+    ]
+  },
+  {
+    "id": "catalog",
+    "name": "Catalog",
+    "frontendPaths": [
+      "frontend/src/pages/Catalog*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/catalog.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/catalog",
+      "docs/specs/catalog"
+    ]
+  },
+  {
+    "id": "sync",
+    "name": "Data sync",
+    "frontendPaths": [
+      "frontend/src/pages/SyncPage.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/sync.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/sync",
+      "docs/specs/sync"
+    ]
+  },
+  {
+    "id": "dashboard",
+    "name": "Dashboard",
+    "frontendPaths": [
+      "frontend/src/pages/Dashboard*.tsx",
+      "frontend/src/pages/LandingPage.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/dashboard.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/dashboard",
+      "docs/plans/dashboard",
+      "docs/specs/dashboard"
+    ]
+  },
+  {
+    "id": "leads",
+    "name": "Leads",
+    "frontendPaths": [
+      "frontend/src/pages/Leads*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/leads.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/leads",
+      "docs/specs/leads"
+    ]
+  },
+  {
+    "id": "planning",
+    "name": "Planning",
+    "frontendPaths": [
+      "frontend/src/pages/Planning*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/planning.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/planning",
+      "docs/plans/planning",
+      "docs/specs/planning"
+    ]
+  },
+  {
+    "id": "accounts",
+    "name": "Accounts",
+    "frontendPaths": [
+      "frontend/src/pages/Accounts*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/accounts.ts",
+      "backend/src/routes/accountReports.ts",
+      "backend/src/routes/accountForecasts.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/accounts",
+      "docs/specs/accounts"
+    ]
+  },
+  {
+    "id": "admin",
+    "name": "Admin",
+    "frontendPaths": [
+      "frontend/src/pages/Admin*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/admin.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/admin",
+      "docs/specs/admin"
+    ]
+  },
+  {
+    "id": "assistant",
+    "name": "Assistant",
+    "frontendPaths": [
+      "frontend/src/pages/Assistant*.tsx"
+    ],
+    "backendPaths": [
+      "backend/src/routes/assistant.ts"
+    ],
+    "docsPaths": [
+      "docs/requirements/assistant",
+      "docs/specs/assistant"
+    ]
+  }
+]

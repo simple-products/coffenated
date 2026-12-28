@@ -1,0 +1,16 @@
+[
+  {
+    "id": "api",
+    "name": "API",
+    "frontendPaths": [],
+    "backendPaths": ["src/api"],
+    "docsPaths": ["docs/api"]
+  },
+  {
+    "id": "web",
+    "name": "Web app",
+    "frontendPaths": ["src/web"],
+    "backendPaths": [],
+    "docsPaths": ["docs/web"]
+  }
+]

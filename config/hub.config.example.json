@@ -1,0 +1,43 @@
+{
+  "observedRepoPath": "../data/observed",
+  "observedBranch": "main",
+  "release": {
+    "minDaysBetween": 7
+  },
+  "contextFiles": [
+    "CLAUDE.md"
+  ],
+  "dashboard": {
+    "host": "127.0.0.1",
+    "port": 4400
+  },
+  "secretEnvFiles": [],
+  "budgets": {
+    "smoke": {
+      "maxTokensPerRun": 50000,
+      "maxTokensPerAgent": 50000,
+      "timeoutMs": 120000
+    },
+    "light": {
+      "maxTokensPerRun": 300000,
+      "maxTokensPerAgent": 150000,
+      "timeoutMs": 900000
+    },
+    "full": {
+      "maxTokensPerRun": 3000000,
+      "maxTokensPerAgent": 400000,
+      "timeoutMs": 3600000
+    },
+    "worker": {
+      "maxTokensPerRun": 1500000,
+      "maxTokensPerAgent": 1500000,
+      "timeoutMs": 3600000
+    }
+  },
+  "projectId": "example",
+  "observedRemote": null,
+  "nodes": {
+    "host": "127.0.0.1",
+    "port": 4410
+  }
+}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0052CC">
+  <title>Development Hub</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Hub">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="stylesheet" href="/assets/branches.css">
+  <link rel="stylesheet" href="/assets/branchGraph.css">
+  <link rel="stylesheet" href="/assets/delivery.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="app-header">
+    <div class="app-header__inner">
+      <h1 class="app-title">Development Hub</h1>
+      <p class="stamp" id="stamp" aria-live="polite">
+        <span id="stamp-review">Loading…</span>
+        <span class="badge badge--stale" id="stale-badge" hidden>
+          <span class="badge__icon" aria-hidden="true">!</span><span id="stale-text">Stale</span>
+        </span>
+        <span class="stamp__updated" id="stamp-updated"></span>
+      </p>
+    </div>
+    <nav class="tabs" aria-label="Dashboard sections">
+      <div class="crumbs" id="crumbs" hidden>
+        <a class="crumbs__back" href="#home">← All projects</a>
+        <span class="crumbs__name" id="crumb-name"></span>
+        <label class="project-picker" id="project-picker-wrap" hidden><span class="sr-only">Switch project</span>
+          <select id="project-picker"></select>
+        </label>
+      </div>
+      <div class="tabs__list" role="tablist" id="tablist">
+        <a role="tab" class="tab" id="tab-home" data-level="hub" href="#home" aria-controls="panel-home">Home</a>
+        <a role="tab" class="tab" id="tab-projects" data-level="hub" href="#projects" aria-controls="panel-projects">Projects</a>
+        <a role="tab" class="tab" id="tab-overview" data-level="project" href="#overview" aria-controls="panel-overview" hidden>Overview</a>
+        <a role="tab" class="tab" id="tab-approvals" data-level="project" href="#approvals" aria-controls="panel-approvals" hidden>Work</a>
+        <a role="tab" class="tab" id="tab-modules" data-level="project" href="#modules" aria-controls="panel-modules" hidden>Modules</a>
+        <a role="tab" class="tab" id="tab-ops" data-level="project" href="#ops" aria-controls="panel-ops" hidden>Agents</a>
+        <a role="tab" class="tab" id="tab-team" data-level="project" href="#team" aria-controls="panel-team" hidden>Team</a>
+        <a role="tab" class="tab" id="tab-timeline" data-level="project" href="#timeline" aria-controls="panel-timeline" hidden>Timeline</a>
+        <a role="tab" class="tab" id="tab-branches" data-level="project" href="#branches" aria-controls="panel-branches" hidden>Branches</a>
+        <a role="tab" class="tab" id="tab-delivery" data-level="project" href="#delivery" aria-controls="panel-delivery" hidden>Delivery</a>
+        <a role="tab" class="tab" id="tab-productivity" data-level="project" href="#productivity" aria-controls="panel-productivity" hidden>Productivity</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="page" id="main" tabindex="-1">
+    <section class="sup" id="supervisor" aria-labelledby="sup-title" aria-live="polite" hidden></section>
+    <section class="card now" id="now" hidden aria-labelledby="now-title"></section>
+    <section role="tabpanel" class="panel" id="panel-home" aria-labelledby="tab-home" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-modules" aria-labelledby="tab-modules" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-timeline" aria-labelledby="tab-timeline" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-team" aria-labelledby="tab-team" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-branches" aria-labelledby="tab-branches" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-delivery" aria-labelledby="tab-delivery" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-ops"aria-labelledby="tab-ops" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-approvals" aria-labelledby="tab-approvals" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-productivity" aria-labelledby="tab-productivity" tabindex="0" hidden></section>
+    <section role="tabpanel" class="panel" id="panel-projects" aria-labelledby="tab-projects" tabindex="0" hidden></section>
+    <noscript><p class="notice">This dashboard needs JavaScript to load its data.</p></noscript>
+  </main>
+
+  <dialog class="detail" id="detail" aria-labelledby="detail-title">
+    <div class="detail__head">
+      <h2 class="detail__title" id="detail-title">Module</h2>
+      <button type="button" class="icon-btn" id="detail-close" aria-label="Close module details">
+        <span aria-hidden="true">✕</span>
+      </button>
+    </div>
+    <div class="detail__body" id="detail-body"></div>
+  </dialog>
+
+  <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+</body>
+</html>

@@ -1,0 +1,6 @@
+[
+  { "role": "architect", "dimension": null, "modules": "*", "cadence": "full" },
+  { "role": "qa", "dimension": null, "modules": "*", "cadence": "full" },
+  { "role": "security", "dimension": "security", "modules": "*", "cadence": "full" },
+  { "role": "docs", "dimension": "docs", "modules": "*", "cadence": "full" }
+]

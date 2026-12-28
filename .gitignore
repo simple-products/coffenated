@@ -1,0 +1,15 @@
+node_modules/
+data/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+dist/
+.DS_Store
+# a hub home kept inside the checkout holds secrets and project files
+/projects/*
+!/projects/example/
+scripts/publish-gate.local
+# your own config (copied from config/hub.config.example.json on first run)
+/config/hub.config.json

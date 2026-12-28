@@ -1,0 +1,2 @@
+src/a.ts(1,1): error TS2322: Type x is not assignable.
+src/b.ts(2,3): error TS2304: Cannot find name y.

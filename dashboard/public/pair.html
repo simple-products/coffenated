@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0052CC">
+  <title>Pair this device · Development Hub</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/pair.js"></script>
+</head>
+<body>
+  <main class="page pair" id="main">
+    <section class="card pair__card" aria-labelledby="pair-title">
+      <img class="pair__icon" src="/assets/icons/icon-192.png" alt="" width="64" height="64">
+      <h1 class="pair__title" id="pair-title">Pair this device</h1>
+      <p class="muted">On the hub machine, open the dashboard's Home and choose <strong>Pair a device</strong> (or run
+        <code>hub devices pair</code>). Enter the code it shows. It works once, for 10 minutes.</p>
+      <form class="work__form pair__form" id="pair-form" novalidate>
+        <label class="work__label">Pairing code
+          <input type="text" id="pair-code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false"
+            inputmode="text" maxlength="9" placeholder="ABCD-EFGH" required>
+        </label>
+        <label class="work__label">Name for this device
+          <input type="text" id="pair-name" name="name" maxlength="40" placeholder="Phone">
+        </label>
+        <button class="btn btn--primary" type="submit" id="pair-submit">Pair</button>
+        <p class="notice" id="pair-error" role="alert" hidden></p>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

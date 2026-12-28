@@ -1,0 +1,18 @@
+diff --git a/hub/src/claude/args.ts b/hub/src/claude/args.ts
+index 8481aac6..82ed31e0 100644
+--- a/hub/src/claude/args.ts
++++ b/hub/src/claude/args.ts
+@@ -21,8 +21,11 @@ export interface AgentCallSpec {
+  * `--setting-sources ""`, so they are switched off there. `hub smoke` fails if any plugin still loads.
+  */
+ export const BUILTIN_PLUGINS = [
+-  'agents-md', 'claude-test', 'diff', 'easel', 'mermaid', 'plugin-authoring', 'privacy', 'responsive-mode',
+-  'sec-default', 'telemetry', 'tips',
++  'agents-md', 'claude-test', 'diff', 'easel', 'mermaid', 'plugin-authoring', 'privacy', 'promos', 'responsive-mode',
++  'sec-default', 'telemetry', 'tips', 'verbs',
++  // CLI 2.1.333 ids some bundled plugins as `cc-plugin-<name>@builtin`; `cc-plugin-verbs` loaded in worker calls
++  // and failed every card with an isolation breach (2026-12-01). The two org-policy ones stay allowed (streamParser).
++  'cc-plugin-diff', 'cc-plugin-easel', 'cc-plugin-plugin-authoring', 'cc-plugin-promos', 'cc-plugin-verbs',
+ ] as const;
+
+ const NO_PLUGINS = Object.fromEntries(BUILTIN_PLUGINS.map((name) => [`${name}@builtin`, false]));

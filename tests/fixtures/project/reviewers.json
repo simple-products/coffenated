@@ -1,0 +1,83 @@
+[
+  {
+    "role": "finance-expert",
+    "dimension": "domain",
+    "modules": [
+      "billing",
+      "pricing"
+    ],
+    "cadence": "full",
+    "unverified": [
+      "pricing"
+    ]
+  },
+  {
+    "role": "logistics-expert",
+    "dimension": "domain",
+    "modules": [
+      "shipping",
+      "orders"
+    ],
+    "cadence": "full"
+  },
+  {
+    "role": "data-expert",
+    "dimension": "domain",
+    "modules": [
+      "search",
+      "catalog",
+      "sync"
+    ],
+    "cadence": "full"
+  },
+  {
+    "role": "cost-expert",
+    "dimension": "domain",
+    "modules": [
+      "planning",
+      "accounts",
+      "leads"
+    ],
+    "cadence": "full"
+  },
+  {
+    "role": "ops-expert",
+    "dimension": "domain",
+    "modules": [
+      "orders",
+      "dashboard",
+      "assistant"
+    ],
+    "cadence": "full"
+  },
+  {
+    "role": "product-owner",
+    "dimension": null,
+    "modules": "*",
+    "cadence": "weekly"
+  },
+  {
+    "role": "architect",
+    "dimension": null,
+    "modules": "*",
+    "cadence": "full"
+  },
+  {
+    "role": "qa",
+    "dimension": null,
+    "modules": "*",
+    "cadence": "full"
+  },
+  {
+    "role": "security",
+    "dimension": "security",
+    "modules": "*",
+    "cadence": "full"
+  },
+  {
+    "role": "docs",
+    "dimension": "docs",
+    "modules": "*",
+    "cadence": "full"
+  }
+]

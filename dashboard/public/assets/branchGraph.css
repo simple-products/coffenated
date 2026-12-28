@@ -1,0 +1,63 @@
+/* Branches tab: git-flow diagram (lanes for main, hub/integration and card branches) */
+.br-filter-card { padding-bottom: 8px; }
+.br-filter-card .br-filters { margin-bottom: 0; }
+.br-graph:empty { display: none; }
+.bg-card { display: grid; gap: 8px; }
+.bg-card .card__head { margin-bottom: 0; }
+.bg-frame { display: flex; align-items: flex-start; min-width: 0; }
+.bg-svg--labels { flex: none; border-right: 1px solid var(--border); }
+.bg-scroll { flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.bg-svg { display: block; font-size: 12px; }
+.bg-band { fill: transparent; cursor: pointer; }
+.bg-band:hover, .bg-band:focus-visible { fill: color-mix(in srgb, var(--primary) 7%, transparent); outline: none; }
+.bg-line { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.bg-link { fill: none; stroke-width: 2; }
+.bg-line--main { stroke: var(--text); stroke-width: 3; }
+.bg-line--int { stroke: var(--primary); stroke-width: 3; }
+.bg-link--main { stroke: var(--text); opacity: 0.55; }
+.bg-link--sync { stroke: var(--muted); stroke-dasharray: 3 3; }
+.bg-line--good, .bg-link--good { stroke: var(--good); }
+.bg-link--good.is-hand { stroke-dasharray: 6 3; }
+.bg-line--critical, .bg-link--critical { stroke: var(--critical); }
+.bg-line--running, .bg-link--running { stroke: var(--primary); stroke-dasharray: 5 4; }
+.bg-line--none, .bg-link--none { stroke: var(--none); }
+.bg-node { stroke: var(--surface); stroke-width: 2; }
+.bg-node--main { fill: var(--text); }
+.bg-node--main.is-head { stroke: var(--text); stroke-width: 2.5; fill: var(--surface); }
+.bg-node--card { fill: var(--primary); }
+.bg-node--sync { fill: var(--surface); stroke: var(--primary); }
+.bg-node--direct { fill: var(--track); stroke: var(--primary); stroke-width: 1; }
+.bg-node--commit.bg-node--good { fill: var(--good); }
+.bg-node--commit.bg-node--critical { fill: var(--critical); }
+.bg-node--commit.bg-node--running { fill: var(--primary); }
+.bg-node--commit.bg-node--none { fill: var(--none); }
+.bg-end { stroke-width: 2; }
+.bg-end--failed { fill: var(--critical); stroke: var(--critical); }
+.bg-end--running { fill: var(--surface); stroke: var(--primary); stroke-dasharray: 3 2; }
+.bg-end--open { fill: var(--surface); stroke: var(--none); }
+.bg-svg .bg-x { fill: var(--on-status); font-size: 9px; font-weight: 800; pointer-events: none; }
+.bg-mark .hit { fill: transparent; }
+.bg-mark.is-hover circle:first-child { stroke: var(--text); stroke-width: 2; }
+.bg-svg text { fill: var(--text); }
+.bg-svg .bg-tag { fill: var(--muted); font-size: 11px; font-weight: 600; }
+.bg-svg .bg-tag--head { fill: var(--text); font-weight: 700; }
+.bg-svg .bg-more { fill: var(--muted); font-size: 11px; font-weight: 700; }
+.bg-svg .bg-reason { fill: var(--critical); font-size: 11px; font-weight: 600; }
+.bg-svg .tick { fill: var(--muted); font-size: 11px; }
+.bg-svg .bg-label__name { font: 600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.bg-svg .bg-label__name.is-int { fill: var(--primary); }
+.bg-branch { cursor: pointer; outline: none; }
+.bg-hitpath { fill: none; stroke: transparent; stroke-width: 12; }
+.bg-branch:hover .bg-hitpath, .bg-branch:focus-visible .bg-hitpath { stroke: color-mix(in srgb, var(--primary) 12%, transparent); }
+.bg-svg .bg-inline { font: 600 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+.bg-svg .bg-inline--critical { fill: var(--critical); }
+.bg-svg .bg-inline--running { fill: var(--primary); }
+.bg-svg .bg-inline--good { fill: var(--good); }
+.bg-key { display: inline-block; width: 18px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.bg-key--good { background: var(--good); }
+.bg-key--running { background: var(--primary); }
+.bg-key--critical { background: var(--critical); }
+.br-row.is-highlight { background: color-mix(in srgb, var(--primary) 10%, transparent); transition: background 0.3s; }
+@media (prefers-reduced-motion: no-preference) {
+  .bg-end--running { animation: now-pulse 1.6s ease-in-out infinite; }
+}
