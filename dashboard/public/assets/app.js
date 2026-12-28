@@ -84,7 +84,7 @@ function stampInfo(tab, data) {
   if (tab === 'home') {
     const h = data.home;
     if (!h) return null;
-    const n = h.projects.filter((p) => p.enabled).length;
+    const n = h.projects.filter((p) => p.enabled && p.hasRepository !== false).length;
     return { label: `${n} project${n === 1 ? '' : 's'} running`, stale: false, staleText: '', generatedAt: h.generatedAt };
   }
   if (tab === 'ops') {

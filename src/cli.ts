@@ -1,4 +1,7 @@
+import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
+import path from 'node:path';
+import { worktreesRoot } from './workers/paths.js';
 import { projectsCommand } from './cli/projects.js';
 import { cardFeedbackCommand } from './cli/feedback.js';
 import { nodeCommand, nodesCommand } from './cli/nodes.js';
@@ -99,13 +102,17 @@ function isolationFailure(result: AgentCallResult, role: RoleDefinition | undefi
 }
 
 async function smoke(configPath: string, io: CliIo, overrides: CliOverrides): Promise<number> {
-  const { orchestrator, store, roles, redactor } = bootstrap(configPath, overrides);
+  const { orchestrator, store, roles, redactor, config } = bootstrap(configPath, overrides);
   try {
     const runId = store.createRun('smoke', 'cli smoke');
+    // Before any project is set up there is no clone to run in (a missing working folder fails the spawn on Windows):
+    // use an empty folder under the hub's worktrees instead.
+    const cwd = existsSync(config.observedRepoPath) ? undefined : path.join(worktreesRoot(config), 'smoke');
+    if (cwd) mkdirSync(cwd, { recursive: true });
     try {
       const { result } = await orchestrator.send({
         runId, runType: 'smoke', from: 'system', to: 'echo',
-        prompt: 'Reply with exactly: OK', parentMessageId: null,
+        prompt: 'Reply with exactly: OK', parentMessageId: null, ...(cwd ? { cwd } : {}),
       });
       const breach = result.status === 'ok' ? isolationFailure(result, roles.get('echo')) : null;
       const ok = result.status === 'ok' && breach === null;

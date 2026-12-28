@@ -24,7 +24,7 @@ export const SUPERVISOR_HELP = [
 export function heartbeatText(data, now) {
   if (!data) return null;
   if (data.heartbeat === 'never' || !data.checkedAt) {
-    return 'Supervisor has not run yet. Install it with: hub setup supervisor';
+    return 'Supervisor not installed (optional; it watches the hub and restarts it). Install it with: hub setup supervisor';
   }
   const ago = fmtAgo(data.checkedAt, now);
   return data.heartbeat === 'stale'
@@ -41,7 +41,8 @@ export function renderSupervisor(node, data) {
   }
   const alerts = data.alerts ?? [];
   const now = Date.parse(data.generatedAt) || Date.now();
-  const quiet = alerts.length === 0 && data.heartbeat === 'ok';
+  // Never installed is a choice, not an alarm: only a supervisor that stopped (stale) or open alerts stand out.
+  const quiet = alerts.length === 0 && (data.heartbeat === 'ok' || data.heartbeat === 'never' || !data.checkedAt);
   node.hidden = false;
   node.classList.toggle('sup--quiet', quiet);
   node.replaceChildren(...[
